@@ -12,6 +12,7 @@
     "start_year": 1950,
     "end_year": 2025,
     "n_pixels": 3,
+    "fix_bugs": true,
     "n_workers": 1,
     "variables": [
         "t2m",

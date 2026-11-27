@@ -40,7 +40,14 @@ lat_index * n_lon + lon_index of each cell and tag a hash of that set. A year wh
 files fail to read, or whose time axis is not the hours of that year, writes nothing
 and is read again by the next run, while the other years are kept. The cells are
 chosen with the functions of PyCLIFF, from the checkout pycliff_dir, so a site gets
-the cells pycliff-extract would give it. Only the cells of the sites with a missing
+the cells pycliff-extract would give it.
+
+fix_bugs of the json is true by default, and PyCLIFF then picks the cells with
+closest_n_fixed, which works on grids of any latitude order. Set to false, it uses
+closest_n_julia, the port of the Julia closest_n, for parity runs only. That port
+searches the latitudes as if they ascend, and on the cluster ERA5, whose latitudes
+run from 90 to -90, it gives every site the cells next to a pole. A parity run
+therefore needs a cache_path of its own. Only the cells of the sites with a missing
 pixel file are read, and a year reads only the cells that no year file of that year
 and no pixel file covering that year holds yet. New sites therefore read only their
 own cells, and a later end_year only the new years.
@@ -239,6 +246,14 @@ def run_logged(cmd, env, emit, tail=60):
     return proc.returncode, "\n".join(last)
 
 
+def fix_bugs(info):
+    """
+    Whether PyCLIFF picks the cells with closest_n_fixed, true unless fix_bugs of
+    the json is false. Only parity runs against the Julia extractor set it false.
+    """
+    return bool(info.get("fix_bugs", True))
+
+
 def extract_with_pycliff(info, var, todo):
     """Run pycliff-extract for one variable of a pycliff_source and missing sites."""
     req_dir = os.path.join(info["cache_path"], "_requests")
@@ -252,6 +267,8 @@ def extract_with_pycliff(info, var, todo):
                     f"{var} {pixel_path(info, var, site)}\n")
     cmd = [info["pycliff_python"], "-m", "pycliff.extract.cli", "-b", batch, var,
            "--source", info["pycliff_source"], "--source-path", info["store"]]
+    if fix_bugs(info):
+        cmd.append("--fix-bugs")
     print("+ " + " ".join(cmd), flush=True)
     t = time.time()
     code, last = run_logged(cmd, pycliff_env(info),
@@ -318,7 +335,8 @@ class Variable:
         reqs = [self.px.Request(self.var, lo, la, n, 0, 0, self.plev, "")
                 for la, lo in zip(lats, lons)]
         out = []
-        for vals, idx in self.px.select_pixels(reqs, self.lons, self.lats):
+        for vals, idx in self.px.select_pixels(reqs, self.lons, self.lats,
+                                               fix_bugs=fix_bugs(self.info)):
             out.append((vals, [j * len(self.lons) + i for i, j in idx]))
         return out
 
