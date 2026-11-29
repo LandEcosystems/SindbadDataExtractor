@@ -56,7 +56,11 @@ read_strategy of the json is the way PyCLIFF reads the cells from a monthly file
 auto by default, which reads chunked files tile by tile through all hours. Files
 chunked in small tiles, such as the ws10 files of 2020 and 2021 on the cluster, then
 take tens of thousands of scattered reads each, so the ERA5 json sets slab, which
-reads whole fields 24 hours at a time in the order they lie in the file.
+reads whole fields 24 hours at a time in the order they lie in the file. A slab costs
+the same whatever the number of cells, 1.4 GiB per ERA5 month, so a variable year
+whose cells lie on at most rows_max latitude rows of the json is read with rows
+instead, which reads only those rows. On perilla rows took 34 s for a month of 6
+cells on 4 rows, against about 140 s per slab with ten tasks reading at once.
 
 A monthly file whose time does not decode to hours of its year, such as the ws10
 files of 2024 and 2025 on the cluster, whose time is in seconds since 1970 but
@@ -509,10 +513,15 @@ def extract_years(info, sites, lats, lons, part, n_workers):
     if not units:
         return
 
+    def strategy(vv, cells):
+        if len(np.unique(cells // len(vv.lons))) <= info.get("rows_max", 0):
+            return "rows"
+        return info.get("read_strategy", "auto")
+
     def job(vv, path, cells):
         nlon = len(vv.lons)
         return px._Job(path, vv.fvar, cells // nlon, cells % nlon,
-                       info.get("read_strategy", "auto"), 24, px._names())
+                       strategy(vv, cells), 24, px._names())
 
     t0 = time.time()
     with ProcessPoolExecutor(max_workers=max(1, n_workers)) as ex:
@@ -542,7 +551,7 @@ def extract_years(info, sites, lats, lons, part, n_workers):
             write_year(os.path.join(vv.year_dir(), f"{vv.var}_{year}_{tag}.nc"),
                        vv.fvar, year, cells, vv.lons, vv.lats, values, info["pbase"])
             print(f"done {vv.var} {year}: {len(cells)} cells, "
-                  f"{time.time() - t0:.0f} s", flush=True)
+                  f"{strategy(vv, cells)}, {time.time() - t0:.0f} s", flush=True)
 
 
 def combine(info, var, sites, lats, lons):
