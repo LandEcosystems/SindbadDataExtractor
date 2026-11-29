@@ -77,11 +77,19 @@ array of as many tasks as years gives each task one year of every variable.
 
 The log of pycliff-extract is printed line by line as it runs, each line after the
 variable, so it lands in the log of the prefetch job.
+
+Every task of an array checks the cells of the pixel file of each site and variable,
+and opening a file costs about 40 ms on the cluster, half an hour per task for all
+sites. The cells of each file are therefore kept in <cache_path>/<var>/_cells.json
+with the time the file was last changed, and a file is opened only when it is new or
+changed since. Tasks that save the index at once may lose each other's new entries,
+which then only cost an open on the next run.
 """
 import collections
 import glob
 import hashlib
 import importlib
+import json
 import os
 import re
 import subprocess
@@ -100,6 +108,7 @@ VARIABLES = ["t2m", "q", "tp", "ssrd", "ssr", "strd", "ws10", "rH", "sp"]
 FILE = "{var}/{site}/{var}_Z_BIG_{start}_{end}_pix_ALL_of_{n}.nc"
 SPAN = re.compile(r"_Z_BIG_(\d+)_(\d+)_pix_ALL_of_")
 YEARS = "_years"
+CELLS = "_cells.json"
 # Units tried for the raw time of a monthly file whose own unit does not decode it
 # to hours of its year.
 TIME_UNITS = ["seconds since 1970-01-01", "hours since 1900-01-01",
@@ -127,18 +136,61 @@ def existing(info, var, site):
                                          f"{var}_Z_BIG_*_pix_ALL_of_*.nc")))
 
 
-_cells = {}
+# per variable folder the entries of its _cells.json and whether new ones were added
+_index = {}
+
+
+def cell_index(var_dir):
+    """{file below var_dir: [mtime, lats, lons]} of the pixel files seen so far."""
+    if var_dir not in _index:
+        try:
+            with open(os.path.join(var_dir, CELLS)) as f:
+                entries = json.load(f)
+        except (OSError, ValueError):
+            entries = {}
+        _index[var_dir] = {"entries": entries, "new": False}
+    return _index[var_dir]
+
+
+def save_cells():
+    """Write the new entries of the cell indices, merged with what others saved."""
+    for var_dir, idx in _index.items():
+        if not idx["new"]:
+            continue
+        path = os.path.join(var_dir, CELLS)
+        try:
+            with open(path) as f:
+                merged = json.load(f)
+        except (OSError, ValueError):
+            merged = {}
+        merged.update(idx["entries"])
+        tmp = f"{path}.tmp{os.getpid()}"
+        try:
+            with open(tmp, "w") as f:
+                json.dump(merged, f)
+            os.replace(tmp, path)
+        except OSError as e:
+            print(f"cannot save {path}: {e}", flush=True)
+            continue
+        idx["entries"], idx["new"] = merged, False
 
 
 def file_cells(path):
     """Latitudes and longitudes of the cells of a pixel file, nearest first."""
     import netCDF4
-    key = (path, os.path.getmtime(path))
-    if key not in _cells:
-        with netCDF4.Dataset(path) as ds:
-            _cells[key] = (np.asarray(ds["lat"][:], dtype=float),
-                           np.asarray(ds["lon"][:], dtype=float))
-    return _cells[key]
+    var_dir = os.path.dirname(os.path.dirname(path))
+    name = os.path.relpath(path, var_dir)
+    idx = cell_index(var_dir)
+    mtime = os.path.getmtime(path)
+    hit = idx["entries"].get(name)
+    if hit and hit[0] == mtime:
+        return np.asarray(hit[1], dtype=float), np.asarray(hit[2], dtype=float)
+    with netCDF4.Dataset(path) as ds:
+        lats = np.asarray(ds["lat"][:], dtype=float)
+        lons = np.asarray(ds["lon"][:], dtype=float)
+    idx["entries"][name] = [mtime, lats.tolist(), lons.tolist()]
+    idx["new"] = True
+    return lats, lons
 
 
 def cell_offset(path, lat, lon):
@@ -377,7 +429,6 @@ class Variable:
         Newest pixel file of each site as (path, first year, last year, flat indices
         of its cells), the files of the sites done before the year files.
         """
-        import netCDF4
         out = []
         root = os.path.join(self.info["cache_path"], self.var)
         if not os.path.isdir(root):
@@ -390,10 +441,9 @@ class Variable:
             if not m:
                 continue
             try:
-                with netCDF4.Dataset(files[-1]) as ds:
-                    cells = [self.flat_of(lo, la) for lo, la in
-                             zip(ds["lon"][:], ds["lat"][:])]
-            except OSError as e:
+                lats, lons = file_cells(files[-1])
+                cells = [self.flat_of(lo, la) for lo, la in zip(lons, lats)]
+            except (OSError, KeyError) as e:
                 print(f"{self.var}: cannot read {files[-1]}: {e}", flush=True)
                 continue
             if None not in cells:
@@ -509,6 +559,7 @@ def extract_years(info, sites, lats, lons, part, n_workers):
             cells = np.setdiff1d(need, vv.covered(year, year_files, site_files))
             if len(cells):
                 units.append((vv, year, cells))
+    save_cells()
     print(f"{len(units)} variable years to read in this part", flush=True)
     if not units:
         return
@@ -565,12 +616,14 @@ def combine(info, var, sites, lats, lons):
     with fu.file_lock(os.path.join(root, "combine")):
         todo = [i for i, s in enumerate(sites)
                 if is_missing(info, var, s, lats[i], lons[i])]
+        save_cells()
         if not todo:
             return
         vv = Variable(px, info, var)
         picks = vv.picks([sites[i] for i in todo], [lats[i] for i in todo],
                          [lons[i] for i in todo])
         year_files, site_files = vv.year_files(), vv.site_files()
+        save_cells()
         years = years_of(info)
         covered = {y: vv.covered(y, year_files, site_files) for y in years}
         build, lacking = [], collections.Counter()
@@ -667,6 +720,7 @@ def prefetch(sites, lats, lons, info, workers=None, part="", **kwargs):
         return
     for var in select_part(variables(info), part):
         todo = [s for s in zip(sites, lats, lons) if is_missing(info, var, *s)]
+        save_cells()
         print(f"{var}: {len(todo)} of {len(sites)} sites to extract into "
               f"{info['cache_path']}", flush=True)
         if not todo:
@@ -699,6 +753,7 @@ def report(sites, lats, lons, info):
             d = moved_by(info, v, site, lat, lon)
             if d > fu.COORD_TOL_DEG:
                 moved[site] = max(moved.get(site, 0.0), d)
+    save_cells()
     n_ok = len(sites) - len(missing | set(moved))
     print(f"{db}: {n_ok} of {len(sites)} sites have every variable up to "
           f"{info['end_year']} at their coordinates, {len(missing)} missing, "
