@@ -408,6 +408,15 @@
             ],
             "env": "main"
         },
+        "pardig_lr": {
+            "mode": "prefetch",
+            "sites": "all",
+            "freqs": [
+                "daily",
+                "hourly"
+            ],
+            "env": "main"
+        },
         "agb_esacci": {
             "mode": "prefetch",
             "sites": "all",

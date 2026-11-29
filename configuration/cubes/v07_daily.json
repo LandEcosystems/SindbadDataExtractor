@@ -50,6 +50,7 @@
         "lai_clms300",
         "lai_clms1km",
         "ndvi_landsat",
+        "pardig_lr",
         "agb_esacci",
         "sd_soilgrids",
         "sd_insitu",
