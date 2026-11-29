@@ -82,7 +82,9 @@ in_OneFluxShuttle of the input by the shuttle listing. An input network is dropp
 only when all of its replacements are given, so a run without the lists, or with
 only some of the FLUXCOM releases, keeps the old flags. An empty list counts as
 given. The rows of a dropped network still give coordinates, UTC and PFT after all
-others, and a site left without any network is removed and reported.
+others, and a site left without any network is removed and reported. The networks
+of DROPPED, such as in_FLUXCOM_Z, are not used at all: their flag goes, and so do
+the rows that no other network holds.
 
 The FLUXNET Shuttle is the maintained source, so its coordinates come first, then
 those of the FLUXCOM releases and of LaThuile2007, then those of the input networks.
@@ -108,9 +110,12 @@ V07_NETWORKS = ["in_FLUXNET2015", "in_AmeriFlux", "in_ICOS", "in_OzFLUX",
 # Networks in the order their coordinates and UTC are preferred: the shuttle, the
 # frozen fluxcom releases and LaThuile2007, then the networks of the input csv.
 SOURCE_PRIORITY = ([SHUTTLE_NETWORK] + V07_NETWORKS + ["in_LaThuile2007"]
-                   + ["in_FLUXCOM", "in_FLUXCOM_Z", "in_SINDBAD_BRK5",
-                      "in_SINDBAD_LTL07", "in_RU_FLUX", "in_SAPFLUXNET", "in_GeoTrees",
+                   + ["in_FLUXCOM", "in_SINDBAD_BRK5", "in_SINDBAD_LTL07",
+                      "in_RU_FLUX", "in_SAPFLUXNET", "in_GeoTrees",
                       "in_GeoTrees_candidates", "in_SOTR"])
+# Input networks that are not used at all. Their flag is removed, and so are the
+# rows that no other network holds, so they give no site, coordinates or PFT.
+DROPPED = ["in_FLUXCOM_Z"]
 # Networks in the order their PFT is preferred.
 PFT_PRIORITY = [SHUTTLE_NETWORK] + [n for n in SOURCE_PRIORITY if n != SHUTTLE_NETWORK]
 # Input networks that the source lists replace, with the networks that replace them.
@@ -297,6 +302,19 @@ def list_rows(path, network, columns):
     rows[network] = 1
     print(f"{len(rows)} sites of {network} from {path}")
     return rows
+
+
+def drop_networks(df, dropped=DROPPED):
+    """The input without the dropped networks and the rows only they held."""
+    cols = [c for c in dropped if c in df]
+    if not cols:
+        return df
+    flags = [c for c in df if c.startswith("in_") and c not in cols]
+    alone = df[flags].fillna(0).sum(axis=1) == 0
+    ids = " ".join(df.loc[alone, "Site_ID"].astype(str))
+    print(f"input networks dropped: {', '.join(cols)}, with {int(alone.sum())} rows "
+          f"that no other network holds: {ids}")
+    return df[~alone].drop(columns=cols).reset_index(drop=True)
 
 
 def drop_replaced(df, given):
@@ -519,6 +537,7 @@ def main():
     df = pd.read_csv(args.input)
     lists = dict(parse_site_list(s) for s in args.site_list)
     shuttle = args.shuttle or args.shuttle_snapshot
+    df = drop_networks(df)
     df = drop_replaced(df, list(lists) + ([SHUTTLE_NETWORK] if shuttle else []))
     if shuttle:
         df = add_shuttle(df, shuttle_listing(args.shuttle_dir, args.shuttle_snapshot))
