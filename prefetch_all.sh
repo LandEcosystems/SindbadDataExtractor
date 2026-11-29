@@ -14,9 +14,9 @@
 # era5_API, paused for its request limits; vf_modis, whose AppEEARS request runs in
 # the steps of prefetch.py --step; shuttle_clim, which shares the cache of
 # shuttle_obs. The logs are prefetch_<dataset>_<job>[_<task>].log in
-# output/slurm_logs of the site cubes. The CLMS and Landsat tasks run 8 threads on 2
-# cpus, since their threads wait on the network, which leaves room under the cpu
-# limit per user.
+# output/slurm_logs of the site cubes. The CLMS, Landsat and PARDIG tasks run 8
+# threads on 2 cpus, since their threads wait on the network, which leaves room under
+# the cpu limit per user.
 cd "$(dirname "$0")"
 logs=${LOGS:-/Net/Groups/BGI/work_3/sindbad/site_cubes/output/slurm_logs}
 [ -n "${DRY:-}" ] || mkdir -p "$logs"
@@ -41,6 +41,7 @@ jobs=(
     "lai_clms300           --array=1-13 --cpus-per-task=2 --export=ALL,WORKERS=8"
     "lai_clms1km           --array=1-15 --cpus-per-task=2 --export=ALL,WORKERS=8"
     "ndvi_landsat          --array=1-40 --cpus-per-task=2 --export=ALL,WORKERS=8"
+    "pardig_lr             --array=1-4 --cpus-per-task=2 --export=ALL,WORKERS=8"
     "shuttle_obs           --cpus-per-task=4 --mem=16G"
     "jung_C2F              --cpus-per-task=8 --mem=32G"
 )

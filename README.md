@@ -185,6 +185,7 @@ within 0.01 deg. A site that moved further is therefore fetched again.
 | `ndvi_clms300`, `ndvi_clms1km` | Copernicus NDVI, 300 m and 1 km | array, one year each | `prefetch/clms_ndvi_300m/`, `clms_ndvi_1km/` |
 | `lai_clms300`, `lai_clms1km` | Copernicus LAI, 300 m and 1 km | array, one year each | `prefetch/clms_lai_300m/`, `clms_lai_1km/` |
 | `ndvi_landsat` | Landsat Collection 2 NDVI from Planetary Computer | array of 40, about 33 sites each | `prefetch/landsat_ndvi/`, a csv and a json per site |
+| `pardig_lr` | PARDIG-LR precipitation of Google DeepMind, 0.1 degree, 15 minutes, 1999 to 2023, from Google Cloud Storage | array of 4, the chunks of the sites | `prefetch/pardig_lr/`, a NetCDF per site |
 | `shuttle_obs` | FLUXNET Shuttle zips | one job | `prefetch/fluxnet_shuttle/` |
 | `jung_C2F` | quality flags of Jung et al. 2024, made from the Shuttle zips | one job, after `shuttle_obs` | `prefetch/jung_C2F/` |
 | `fa_gami`, `agb_esacci`, `pft_cgls`, `pft_worldcover`, `vf_esacci`, `vf_cgls`, `vf_worldcover`, `vf_fcover`, `wf_chm`, `vf_s2`, `vf_s2sl2p` | footprint means of static maps | one job each | `prefetch/*_sites.csv` and folders |
@@ -527,7 +528,7 @@ source paths and variables. The extractors are in [extractors/](extractors/).
 | Tower data, FLUXCOM v0.07 releases | `bgi_FLUXCOM_obs`, `bgi_FLUXCOM_clim`, `bgi_FLUXCOM_surface`, `jung_qc`, `merged_qc`, `nelson_tea`, `cliffin`, each as `<product>.<release>` | `in_<release>` |
 | Gap-filled meteorology | `pycliff_era5.<source>`, `pycliff_crujra.<source>` | flag of the source |
 | Global maps on the cluster | `soilgrids`, `sd_soilgrids`, `pft`, `vf_pft`, `vf_hilda`, `tf_hansen`, `fa_gami`, `atmCO2` | all |
-| Remote products, prefetched | `pft_cgls`, `pft_worldcover`, `vf_esacci`, `vf_cgls`, `vf_worldcover`, `vf_modis`, `vf_fcover`, `wf_chm`, `vf_s2`, `vf_s2sl2p`, `ndvi_clms300`, `ndvi_clms1km`, `lai_clms300`, `lai_clms1km`, `ndvi_landsat`, `agb_esacci` | all |
+| Remote products, prefetched | `pft_cgls`, `pft_worldcover`, `vf_esacci`, `vf_cgls`, `vf_worldcover`, `vf_modis`, `vf_fcover`, `wf_chm`, `vf_s2`, `vf_s2sl2p`, `ndvi_clms300`, `ndvi_clms1km`, `lai_clms300`, `lai_clms1km`, `ndvi_landsat`, `pardig_lr`, `agb_esacci` | all |
 | In-situ csvs | `sd_insitu`, `vf_insitu`, `tf_insitu`, `agb` | all |
 | Computed | `swinpot_calc`, the potential shortwave radiation | all |
 

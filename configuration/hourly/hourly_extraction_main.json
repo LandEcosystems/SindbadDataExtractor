@@ -65,6 +65,7 @@
         "lai_clms300": "lai_clms300.json",
         "lai_clms1km": "lai_clms1km.json",
         "ndvi_landsat": "ndvi_landsat.json",
+        "pardig_lr": "pardig_lr.json",
         "agb_esacci": "agb_esacci.json",
         "sd_soilgrids": "soilDepth_soilgrids.json",
         "sd_insitu": "soilDepth_insitu.json",
