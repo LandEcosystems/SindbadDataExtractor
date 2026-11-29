@@ -39,6 +39,10 @@
             "Shuttle": {
                 "flag": "in_OneFluxShuttle",
                 "site_input": "/Net/Groups/BGI/work_3/sindbad/site_cubes/output/cliffin.Shuttle.HR/data/hourly/{site}.*.hourly.nc"
+            },
+            "SAPFLUXNET": {
+                "flag": "in_SAPFLUXNET",
+                "site_input": "/Net/Groups/BGI/work_3/sindbad/site_cubes/output/cliffin.SAPFLUXNET.HR/data/hourly/{site}.*.hourly.nc"
             }
         }
     },
@@ -169,6 +173,33 @@
                 "hourly"
             ],
             "env": "prefetch"
+        },
+        "sapfluxnet_obs": {
+            "mode": "cluster",
+            "sites": "in_SAPFLUXNET",
+            "freqs": [
+                "daily",
+                "hourly"
+            ],
+            "env": "main"
+        },
+        "sapfluxnet_clim": {
+            "mode": "cluster",
+            "sites": "in_SAPFLUXNET",
+            "freqs": [
+                "daily",
+                "hourly"
+            ],
+            "env": "main"
+        },
+        "cliffin_sapfluxnet": {
+            "mode": "cluster",
+            "base": "cliff",
+            "sites": "in_SAPFLUXNET",
+            "freqs": [
+                "hourly"
+            ],
+            "env": "main"
         },
         "soilgrids": {
             "mode": "cluster",
@@ -481,6 +512,29 @@
             "recipe": "configuration/cubes/cliffin_Shuttle_{freq}.json",
             "collections": [
                 "Shuttle"
+            ],
+            "freqs": [
+                "hourly"
+            ],
+            "zarr": false
+        },
+        {
+            "run": "sindbad",
+            "recipe": "configuration/cubes/SAPFLUXNET_{freq}.json",
+            "collections": [
+                "SAPFLUXNET"
+            ],
+            "freqs": [
+                "daily",
+                "hourly"
+            ],
+            "zarr": true
+        },
+        {
+            "run": "cliffin",
+            "recipe": "configuration/cubes/cliffin_SAPFLUXNET_{freq}.json",
+            "collections": [
+                "SAPFLUXNET"
             ],
             "freqs": [
                 "hourly"

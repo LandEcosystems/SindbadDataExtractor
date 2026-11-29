@@ -23,6 +23,7 @@ One cube per eddy covariance source and resolution:
 |---|---|---|---|
 | FLUXNET Shuttle, the maintained source | `in_OneFluxShuttle` | `sindbad.Shuttle.DD` | `sindbad.Shuttle.HR` |
 | LaThuile2007, a frozen legacy copy | `in_LaThuile2007` | `sindbad.LaThuile2007.DD` | `sindbad.LaThuile2007.HR` |
+| SAPFLUXNET 0.1.5, sap flow and site meteorology, not eddy covariance | `in_SAPFLUXNET` | `sindbad.SAPFLUXNET.DD` | `sindbad.SAPFLUXNET.HR` |
 | The 7 releases of the FLUXCOM v0.07 site cube: FLUXNET2015, AmeriFlux, ICOS, OzFLUX, ICOSDrought2018, WarmWinter2020, CCBY | `in_<release>` | `sindbad.<release>.DD` | `sindbad.<release>.HR` |
 
 Each cube is a folder `$SC/output/<cube>/data/<daily|hourly>/` with one file
@@ -521,6 +522,7 @@ source paths and variables. The extractors are in [extractors/](extractors/).
 | Group | Products | Sites |
 |---|---|---|
 | Tower data, Shuttle | `shuttle_obs`, `shuttle_clim`, `jung_C2F` (QC of Jung et al. 2024), `cliffin_shuttle` | `in_OneFluxShuttle` |
+| Sap flow, SAPFLUXNET | `sapfluxnet_obs` (sap flow per tree, sapwood and leaf area, and a stand transpiration), `sapfluxnet_clim` (site meteorology and soil water), `cliffin_sapfluxnet` | `in_SAPFLUXNET` |
 | Tower data, LaThuile2007 | `ltl07_obs`, `ltl07_clim` | `in_LaThuile2007` |
 | Tower data, FLUXCOM v0.07 releases | `bgi_FLUXCOM_obs`, `bgi_FLUXCOM_clim`, `bgi_FLUXCOM_surface`, `jung_qc`, `merged_qc`, `nelson_tea`, `cliffin`, each as `<product>.<release>` | `in_<release>` |
 | Gap-filled meteorology | `pycliff_era5.<source>`, `pycliff_crujra.<source>` | flag of the source |
