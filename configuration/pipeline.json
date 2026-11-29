@@ -17,6 +17,9 @@
         "daily": "/Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/legacy/LaThuile2007/LaThuile2007.DD/data/daily",
         "hourly": "/Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/legacy/LaThuile2007/LaThuile2007.HR/data/hourly"
     },
+    "sapfluxnet": {
+        "zip": "/Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/sapfluxnet/0.1.5.zip"
+    },
     "fluxcom_cube": "/Net/Groups/BGI/work_4/scratch/fluxcom/sitecube_proc/v0.07/site_cube/",
     "pycliff": {
         "datasets": [

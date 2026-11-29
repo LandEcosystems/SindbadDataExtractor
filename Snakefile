@@ -48,7 +48,7 @@ LTL07_SOURCE = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
     CAT["ltl07"]["daily"]))), "SOURCE.md")
 # Site lists of the registry: those the rules below write, and any other csv put in
 # the folder by hand, which adds the eddy covariance source in_<name of the csv>.
-MADE_LISTS = CAT["releases"] + ["LaThuile2007"]
+MADE_LISTS = CAT["releases"] + ["LaThuile2007", "SAPFLUXNET"]
 SITE_LISTS = MADE_LISTS + sorted(
     os.path.basename(p)[:-4] for p in glob.glob(os.path.join(LISTS, "*.csv"))
     if os.path.basename(p)[:-4] not in MADE_LISTS)
@@ -167,6 +167,18 @@ rule ltl07_sites:
     shell:
         "{params.py} {workflow.basedir}/extractors/sitefile_nc.py "
         "--site-list {params.src} {output}"
+
+
+rule sapfluxnet_sites:
+    input:
+        ancient(CAT["sapfluxnet"]["zip"]),
+    output:
+        os.path.join(LISTS, "SAPFLUXNET.csv"),
+    params:
+        py=PY["main"],
+    shell:
+        "{params.py} {workflow.basedir}/sapfluxnet_sites.py --catalog {CATALOG} "
+        "--zip {input} --out {output}"
 
 
 rule registry:

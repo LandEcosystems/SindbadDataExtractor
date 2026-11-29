@@ -84,6 +84,7 @@ That is about 58 GB, most of it the Shuttle zips.
 | `reference/ne_10m_admin_0_map_units.zip` | Natural Earth countries, to check that coordinates lie in the country of the site ID |
 | `prefetch/fluxnet_shuttle/` | FLUXNET Shuttle zips and their index, the maintained eddy covariance source |
 | `prefetch/jung_C2F/` | Quality flags of Jung et al. 2024, one file per site, with the code that made them |
+| `prefetch/sapfluxnet/0.1.5.zip` | SAPFLUXNET release 0.1.5, Zenodo record 3971689, streamed in from another machine as Zenodo refuses the cluster network |
 | `prefetch/*_sites.csv`, `fcover300_2015/`, `modis_vcf_2010/`, `s2_*/`, `meta_chm_tiles.geojson` | Footprint means of the remote land cover, vegetation fraction, biomass and canopy height products |
 
 The ERA5 caches of the Climate Data Store API are left out. No cube uses them, since
@@ -111,7 +112,7 @@ not extracted again, so this copy is its only lasting source. `ltl07_obs`,
 
 | Path | Written by |
 |---|---|
-| `insitu/site_lists/<source>.csv` | the workflow: from the v0.07 fluxcom site cube for its releases, from `legacy/` for LaThuile2007 |
+| `insitu/site_lists/<source>.csv` | the workflow: from the v0.07 fluxcom site cube for its releases, from `legacy/` for LaThuile2007, from `prefetch/sapfluxnet/0.1.5.zip` for SAPFLUXNET |
 | `insitu/sites_consolidated.csv` | the workflow, through `consolidate_sites.py`: the site registry, one row per site |
 | `prefetch/clms_ndvi_300m/`, `clms_ndvi_1km/`, `clms_lai_300m/`, `clms_lai_1km/` | `prefetch_array.sh`: Copernicus NDVI and LAI, one csv per year |
 | `prefetch/landsat_ndvi/` | `prefetch_array.sh`: Landsat NDVI, one csv per site |

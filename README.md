@@ -105,7 +105,7 @@ Files of kind `made` are missing until their step has run.
 ./run_workflow.sh registry
 ```
 
-This runs three Snakemake rules:
+This runs four Snakemake rules:
 
 1. `fluxcom_inventory` runs [fluxcom_inventory.py](fluxcom_inventory.py).
    - It reads the FLUXCOM v0.07 site cube with the fluxcom package.
@@ -116,10 +116,19 @@ This runs three Snakemake rules:
    - The cube is frozen, so this rule runs once and its outputs are kept.
 2. `ltl07_sites` runs `extractors/sitefile_nc.py --site-list`. It reads the daily
    LaThuile2007 copy and writes `site_lists/LaThuile2007.csv`.
-3. `registry` runs [consolidate_sites.py](consolidate_sites.py). It merges the
+3. `sapfluxnet_sites` runs [sapfluxnet_sites.py](sapfluxnet_sites.py). It reads the
+   site and environment metadata of every dataset in the SAPFLUXNET 0.1.5 zip,
+   `prefetch/sapfluxnet/0.1.5.zip`, and writes `site_lists/SAPFLUXNET.csv`.
+   - The zip is Zenodo record 3971689. Zenodo refuses downloads from the cluster
+     network, so the zip is streamed in from another machine, as the script's
+     docstring shows.
+   - The release is frozen, so this rule runs once.
+4. `registry` runs [consolidate_sites.py](consolidate_sites.py). It merges the
    following into `ancillary_data/insitu/sites_consolidated.csv`, one row per site:
-   - `ancillary_data/all_sites_multi_with_ru_flux_and_oneflux.csv`;
-   - the site lists of steps 1 and 2, and any other csv in `site_lists/`;
+   - `ancillary_data/all_sites_multi_with_ru_flux_and_oneflux.csv`, without its
+     `in_FLUXCOM_Z` column, and with its FLUXCOM, SINDBAD, Shuttle and SAPFLUXNET
+     columns replaced by the lists of the sources themselves;
+   - the site lists of steps 1 to 3, and any other csv in `site_lists/`;
    - the newest Shuttle listing in `prefetch/fluxnet_shuttle/`, which it downloads
      when that folder has none;
    - the PFT and coordinate overrides of `ancillary_data/insitu/`.
