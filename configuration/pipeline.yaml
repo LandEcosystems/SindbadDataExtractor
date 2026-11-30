@@ -133,6 +133,7 @@ products:
   cliffin_shuttle:     {mode: prefetch, base: cliff, sites: in_OneFluxShuttle, freqs: [hourly], env: prefetch}
   sapfluxnet_obs:      {mode: cluster, sites: in_SAPFLUXNET, freqs: [daily, hourly], env: main}
   sapfluxnet_clim:     {mode: cluster, sites: in_SAPFLUXNET, freqs: [daily, hourly], env: main}
+  sapfluxnet_surface:  {mode: cluster, sites: in_SAPFLUXNET, freqs: [daily, hourly], env: main}
   cliffin_sapfluxnet:  {mode: cluster, base: cliff, sites: in_SAPFLUXNET, freqs: [hourly], env: main}
   soilgrids:           {mode: cluster, sites: all, freqs: [daily, hourly], env: main}
   pft:                 {mode: cluster, sites: all, freqs: [daily, hourly], env: main}
@@ -236,7 +237,7 @@ cubes:
   settings: {allow_extraction_errors: false}
   strip_suffix: [sapfluxnet]
   zarr: true
-  products: [sapfluxnet_obs, sapfluxnet_clim, site_products]
+  products: [sapfluxnet_obs, sapfluxnet_clim, sapfluxnet_surface, site_products]
 - run: cliffin
   collections: [SAPFLUXNET]
   freqs: [hourly]
@@ -391,6 +392,7 @@ stores:
     # products read from the cluster files
     sapfluxnet_obs:      update    # daily hourly, sites in_SAPFLUXNET
     sapfluxnet_clim:     update    # daily hourly, sites in_SAPFLUXNET
+    sapfluxnet_surface:  update    # daily hourly, sites in_SAPFLUXNET
     cliffin_sapfluxnet:  update    # hourly, sites in_SAPFLUXNET
     soilgrids:           update    # daily hourly, sites all
     pft:                 update    # daily hourly, sites all

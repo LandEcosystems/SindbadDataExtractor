@@ -1,0 +1,24 @@
+# sapfluxnet_surface, read by extractors/sapfluxnet_surface.py
+# The soil water of SAPFLUXNET env_data on the depth_FLUXNET axis, as
+# bgi_FLUXCOM_surface gives it for the eddy covariance sites. {depth} in the source
+# names is each key of depths, whose value is its index on the axis.
+extractor: sapfluxnet_surface
+var_suffix: sapfluxnet
+cache_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/sapfluxnet/0.1.5.zip
+depths: {shallow: 1, deep: 2}
+base_info:
+  variableUnit: '%'
+  bounds: [0, 100]
+  sourceVariableUnit: cm3 cm-3
+  source2sindbadUnit: 100
+  sourceDataProductName: SAPFLUXNET
+  publication: SAPFLUXNET 0.1.5, Poyatos et al. 2021, Earth Syst. Sci. Data 13, 2607-2649, DOI:10.5194/essd-13-2607-2021; data DOI:10.5281/zenodo.3971689
+  data_path: ''
+  description: SAPFLUXNET 0.1.5 soil water content of env_data
+sel_variables: all
+variables:
+  SWC:
+    sourceVariableName: env_swc_{depth}
+    nameShort: SWC
+    nameLong: 'soil water content - depth=1: shallow layer, depth=2: deep layer, their depths in cm in the env_md_env_swc_shallow_depth and env_md_env_swc_deep_depth attributes'
+    QC: env_swc_{depth}_qc

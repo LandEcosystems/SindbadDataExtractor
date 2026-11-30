@@ -9,7 +9,7 @@ base_info:
   sourceDataProductName: SAPFLUXNET
   publication: SAPFLUXNET 0.1.5, Poyatos et al. 2021, Earth Syst. Sci. Data 13, 2607-2649, DOI:10.5194/essd-13-2607-2021; data DOI:10.5281/zenodo.3971689
   data_path: ''
-  description: SAPFLUXNET 0.1.5 site meteorology and soil water of env_data
+  description: SAPFLUXNET 0.1.5 site meteorology of env_data
 sel_variables: all
 variables:
   TA:
@@ -88,22 +88,6 @@ variables:
     isWater: true
     skipUnitcheck: true
     QC: env_precip_qc
-  SWC_shallow:
-    variableUnit: m3 m-3
-    bounds: [0, 1]
-    sourceVariableName: env_swc_shallow
-    sourceVariableUnit: cm3 cm-3
-    nameShort: SWC_shallow
-    nameLong: shallow soil water content, depth in the swc_shallow_depth attribute
-    QC: env_swc_shallow_qc
-  SWC_deep:
-    variableUnit: m3 m-3
-    bounds: [0, 1]
-    sourceVariableName: env_swc_deep
-    sourceVariableUnit: cm3 cm-3
-    nameShort: SWC_deep
-    nameLong: deep soil water content, depth in the swc_deep_depth attribute
-    QC: env_swc_deep_qc
   SW_IN_POT:
     variableUnit: MJ m-2
     bounds: [0, 100]
