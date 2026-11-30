@@ -1,11 +1,11 @@
 # Snakefile of SindbadDataExtractor: the site registry, the product store and the
-# cubes, as described in configuration/pipeline.json and utils/pipeline.py.
+# cubes, as described in configuration/pipeline.yaml and utils/pipeline.py.
 #
 #   snakemake -n                          list what is missing or stale
 #   snakemake --cores 20                  run on this node
 #   snakemake --profile profiles/slurm    run through SLURM
 #   snakemake store                       extract every product, no cubes
-#   snakemake --config catalog=<json>     use another catalog, such as a copy with a
+#   snakemake --config catalog=<file>     use another catalog, such as a copy with a
 #                                         path_map for a local run
 #   ./run_workflow.sh 50                  through SLURM with half of the cpus
 #
@@ -23,6 +23,11 @@
 # of the catalog runs PyCLIFF per site on the hourly CLIFF input of the source, so
 # its extract job waits for the cliffin cube of the source and for the forcing.
 #
+# What an extract job does with the sites it already holds is set per product,
+# frequency and site in the stores section of the catalog. The setting of a product
+# is a parameter of its job, so editing it reruns only that job. A product set to
+# off is not extracted, and its cubes are assembled without it.
+#
 # Each extract job writes EXTRACTED and each assemble job assembled.txt when it ends.
 # These markers, not MANIFEST.csv or the site files, are the outputs of the rules,
 # since Snakemake removes the outputs of a job before running it again and the
@@ -39,6 +44,7 @@ import utils.pipeline as pl
 CATALOG = config.get("catalog", pl.CATALOG)
 MAX_CPUS = int(config.get("cpus", os.environ.get("SINDBAD_MAX_CPUS", 0)))
 CAT = pl.load_catalog(CATALOG)
+STORES = pl.load_stores(CAT)
 PY = CAT["envs"]
 STORE, CUBES = CAT["store"], CAT["cubes_dir"]
 LISTS = CAT["site_lists"]
@@ -70,6 +76,15 @@ def cap(n):
 
 def extracted(product, freq):
     return os.path.join(STORE, product, freq, "EXTRACTED")
+
+
+def setting(product, freq):
+    """The store setting of a product at freq, a parameter of its extract job."""
+    return pl.store_setting(STORES, product, freq)
+
+
+def is_on(product, freq):
+    return setting(product, freq)["setting"] != "off"
 
 
 def caches(entry, freq):
@@ -111,7 +126,8 @@ def extract_inputs(wc):
 def assemble_inputs(wc):
     run, coll, freq, cube = JOBS[wc.job]
     return [REGISTRY_DONE, pl.recipe_path(cube, freq)] + \
-        [extracted(p, freq) for p in pl.recipe_products(cube, coll, freq)]
+        [extracted(p, freq) for p in pl.recipe_products(cube, coll, freq)
+         if is_on(p, freq)]
 
 
 def assemble_args(wc):
@@ -140,7 +156,8 @@ rule all:
 
 rule store:
     input:
-        [extracted(p, f) for p, e in CAT["products"].items() for f in e["freqs"]],
+        [extracted(p, f) for p, e in CAT["products"].items() for f in e["freqs"]
+         if is_on(p, f)],
 
 
 rule fluxcom_inventory:
@@ -221,6 +238,8 @@ rule extract:
         cpus=lambda wc, threads: threads,
     params:
         py=lambda wc: PY[pl.product(CAT, wc.product).get("env", "main")],
+        # not used by the command: a changed setting reruns the job
+        setting=lambda wc: json.dumps(setting(wc.product, wc.freq), sort_keys=True),
     shell:
         "{params.py} {workflow.basedir}/extract_product.py {wildcards.product} "
         "{wildcards.freq} --catalog {CATALOG} --workers {threads} > {log} 2>&1 "

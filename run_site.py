@@ -13,7 +13,7 @@ for those sites only, in their order:
 usage:
     python run_site.py <site[,site...] | @file | all> [--collections Shuttle]
                        [--freqs daily] [--workers n] [--force] [--no-prefetch]
-                       [--list] [--dry-run] [--catalog json]
+                       [--list] [--dry-run] [--catalog file]
 
 A file given as @file lists sites, one or more per line, and all stands for every
 site of the registry in a cube of the collections. --list prints the sites that

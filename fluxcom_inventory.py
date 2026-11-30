@@ -6,7 +6,7 @@ first step of the one-off freeze of the fluxcom datasets. It needs the fluxcom
 package, which the environment of sinproc_installer/install_sinproc.sh has.
 
 usage:
-    python fluxcom_inventory.py [--catalog json] [--releases R ...] [--probe n]
+    python fluxcom_inventory.py [--catalog file] [--releases R ...] [--probe n]
                                 [--path-map OLD=NEW ...]
 
 For every release of the catalog, or of --releases, the site list

@@ -5,7 +5,7 @@ Site list of SAPFLUXNET, read from the zip of its release, for
 consolidate_sites.py --site-list SAPFLUXNET=csv.
 
 usage:
-    python sapfluxnet_sites.py [--catalog json] [--zip zip] [--out csv]
+    python sapfluxnet_sites.py [--catalog file] [--zip zip] [--out csv]
 
 The release is the zip of Zenodo record 3971689, version 0.1.5, the latest. The
 cluster cannot download from Zenodo, which refuses its network, so the zip is

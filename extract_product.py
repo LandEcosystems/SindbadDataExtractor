@@ -6,7 +6,7 @@ dataset for the registry sites that the product covers, and write one NetCDF per
 to <store>/<product>/<freq>/<site>.nc with a MANIFEST.csv of the sites.
 
 usage:
-    python extract_product.py <product> <daily|hourly> [--catalog json] [--sites A,B]
+    python extract_product.py <product> <daily|hourly> [--catalog file] [--sites A,B]
                             [--workers n] [--force] [--path-map OLD=NEW ...]
 
 The configuration of the dataset comes from the main json of the base config of the
@@ -19,7 +19,17 @@ fluxcom releases and the LaThuile2007 copy, which are frozen once,
 the hash covers the catalog entry, the dates and the coordinates of the site. For the
 other products it also covers the expanded variable information of the dataset and
 the source of its extractor and of utils.pipeline.SHARED_SOURCES, so that a changed
-json or extractor extracts the product again. --force extracts every site.
+json or extractor extracts the product again.
+
+What a run does with each site is set in the stores section of the catalog,
+configuration/pipeline.yaml, per product,
+frequency and site: skip keeps every site with a file, update also extracts a site
+whose stage hash changed, overwrite extracts every site, and off leaves it out. A
+site whose status is in retry_status of that file is extracted again under skip and
+update, so a site whose input was missing gets its product once the input is there.
+--force extracts every site, as overwrite. The manifest records the setting of each
+site and the decision of the last run: new, changed, retry <status>, file missing,
+overwrite, kept or off.
 
 Each file is written with zlib compression under a temporary name and renamed when
 complete. The attributes of the extractor are kept. Every variable gets
@@ -57,7 +67,27 @@ import utils.sites as sites_reg  # noqa: E402
 
 SOURCE_WARN_KM = 1.0
 MANIFEST_COLUMNS = ["site", "status", "n_vars", "first", "last", "source_km",
-                    "stage_hash", "staged_utc", "message"]
+                    "stage_hash", "staged_utc", "message", "setting", "decision"]
+
+
+def decide(setting, site, old, have, h, retry):
+    """
+    Why a site is extracted under its setting in the stores of the catalog, or kept
+    when it is not: overwrite, new, retry <status>, file missing, changed, kept or
+    off.
+    """
+    if setting in ("off", "overwrite"):
+        return setting
+    if site not in old.index:
+        return "new"
+    status = old.loc[site, "status"]
+    if status in retry:
+        return f"retry {status}"
+    if status == "ok" and not have:
+        return "file missing"
+    if setting == "update" and old.loc[site, "stage_hash"] != h:
+        return "changed"
+    return "kept"
 
 
 def build_config(cat, name, entry, freq):
@@ -229,7 +259,8 @@ def main():
                    help="comma separated sites, extracted instead of all of the product")
     p.add_argument("--workers", type=int, default=0,
                    help="parallel sites, by default njobs_parallel of the main json")
-    p.add_argument("--force", action="store_true")
+    p.add_argument("--force", action="store_true",
+                   help="extract every site, as the setting overwrite")
     p.add_argument("--path-map", action="append", default=[],
                    help="OLD=NEW, moves paths of the catalog and the dataset jsons")
     args = p.parse_args()
@@ -239,6 +270,11 @@ def main():
     entry = pl.product(cat, args.product)
     if args.freq not in entry["freqs"]:
         sys.exit(f"{args.product} is extracted at {entry['freqs']}, not {args.freq}")
+    stores = pl.store_setting(pl.load_stores(cat), args.product, args.freq)
+    if stores["setting"] == "off" and not args.force:
+        print(f"{args.product} {args.freq} is off in the stores of {args.catalog}, "
+              "nothing to do")
+        return
     config = build_config(cat, args.product, entry, args.freq)
     reg = sites_reg.load_registry(cat["registry"])
     sites = sites_reg.sites_with(entry.get("sites", "all"), reg)
@@ -259,20 +295,26 @@ def main():
     old = old.set_index("site", drop=False)
 
     git = git_version()
-    jobs, rows = [], {}
+    jobs, rows, why = [], {}, {}
     for site in todo:
         info = sites_reg.site_info(site, reg)
         h = stage_hash(entry, config, info, args.freq)
         have = os.path.exists(os.path.join(out_dir, f"{site}.nc"))
-        same = site in old.index and old.loc[site, "stage_hash"] == h and \
-            old.loc[site, "status"] in ("ok", "none") and \
-            (have or old.loc[site, "status"] == "none")
-        if same and not args.force:
-            rows[site] = old.loc[site].to_dict()
+        setting = "overwrite" if args.force else \
+            stores["sites"].get(site, stores["setting"])
+        why[site] = (setting, decide(setting, site, old, have, h,
+                                     stores["retry_status"]))
+        if why[site][1] in ("kept", "off"):
+            if site in old.index:
+                rows[site] = {**old.loc[site].to_dict(), "setting": setting,
+                              "decision": why[site][1]}
             continue
         jobs.append((site, info, h, config, args.product, entry, out_dir, git))
-    print(f"{args.product} {args.freq}: {len(todo)} sites, {len(rows)} unchanged, "
-          f"{len(jobs)} to extract", flush=True)
+    counts = pd.Series([d for _, d in why.values()]).value_counts().to_dict()
+    print(f"{args.product} {args.freq}: {len(todo)} sites, setting "
+          f"{stores['setting']}"
+          + (f" with {len(stores['sites'])} sites set apart" if stores["sites"] else "")
+          + f", {len(jobs)} to extract: {counts}", flush=True)
 
     workers = args.workers or int(config.get("njobs_parallel", 1))
     if workers > 1 and len(jobs) > 1:
@@ -287,7 +329,8 @@ def main():
             row = {**row, **{k: prev.get(k, row[k]) for k in
                              ("n_vars", "first", "last", "source_km", "stage_hash",
                               "staged_utc")}}
-        rows[row["site"]] = row
+        setting, decision = why[row["site"]]
+        rows[row["site"]] = {**row, "setting": setting, "decision": decision}
 
     # Rows of sites of the product that this run did not touch stay as they are now:
     # the manifest is read again under a lock, so that runs of other sites, such as

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-The pipeline catalog, configuration/pipeline.json. It says where the registry, the
+The pipeline catalog, configuration/pipeline.yaml. It says where the registry, the
 store and the cubes live, which python runs each environment, which products the
-store holds and which cubes are assembled from them. extract_product.py and the
-Snakefile read it through load_catalog.
+store holds, which cubes are assembled from them, and in its stores section what a
+run does with the sites each product already holds. extract_product.py and the
+Snakefile read it through load_catalog. A copy of the catalog may also be json.
 
 A product is one dataset of the main jsons extracted per site, with its mode, the
 registry flag of its sites, its temporal resolutions and its environment. The
@@ -17,11 +18,14 @@ for example to run on a local copy of the cluster folders:
                  "~/research/RnD/data/sindbad_ancillary_data"}
 """
 import copy
+import fnmatch
 import json
 import os
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CATALOG = os.path.join(REPO, "configuration", "pipeline.json")
+CATALOG = os.path.join(REPO, "configuration", "pipeline.yaml")
+# The settings of the stores section of the catalog, see the comments of the file.
+SETTINGS = ("skip", "update", "overwrite", "off")
 # Modules that every extractor uses, part of the stage hash of the products that are
 # not legacy.
 SHARED_SOURCES = ["extractors/BasexTractor.py", "extractors/footprint_utils.py",
@@ -93,8 +97,9 @@ def load_catalog(path=CATALOG, path_map=None):
     The catalog with the products of the releases and of PyCLIFF added and its paths
     moved by path_map.
     """
+    import yaml
     with open(path) as f:
-        cat = json.load(f)
+        cat = yaml.safe_load(f)
     cat["path_map"] = {**cat.get("path_map", {}), **(path_map or {})}
     cat["products"] = {**release_products(cat), **pycliff_products(cat),
                        **cat.get("products", {})}
@@ -143,6 +148,84 @@ def code_files(cat, entry, freq):
     with open(dataset_json(cat, entry, freq)) as f:
         extractor = json.load(f)["extractor"]
     return [os.path.join(REPO, p) for p in extractor_files(extractor)]
+
+
+def load_stores(cat):
+    """
+    The stores section of the catalog, checked against its products: every key of
+    products must name a product or be a pattern that matches one, and every
+    setting must be one of SETTINGS.
+    """
+    stores = dict(cat.get("stores") or {})
+    stores.setdefault("default", "update")
+    stores.setdefault("retry_status", ["error", "stale", "none"])
+    stores["products"] = stores.get("products") or {}
+    stores = _off(stores)
+    problems = []
+    if stores["default"] not in SETTINGS:
+        problems.append(f"default: {stores['default']}")
+    names = list(cat["products"])
+    for key, val in stores["products"].items():
+        if key not in names and not fnmatch.filter(names, key):
+            problems.append(f"{key}: no product of the catalog")
+        problems += [f"{key}: {p}" for p in _check_setting(val)]
+    if problems:
+        raise ValueError("stores of the catalog:\n  " + "\n  ".join(problems))
+    return stores
+
+
+def _off(val):
+    """YAML reads an unquoted off as false, which here means the setting off."""
+    if val is False:
+        return "off"
+    if isinstance(val, dict):
+        return {k: _off(v) for k, v in val.items()}
+    return val
+
+
+def _check_setting(val, top=True):
+    if isinstance(val, str):
+        return [] if val in SETTINGS else [f"setting {val} is not one of {SETTINGS}"]
+    if not isinstance(val, dict):
+        return [f"{val} is neither a setting nor a mapping"]
+    keys = {"setting", "sites", "retry_status"} | ({"daily", "hourly"} if top else set())
+    out = [f"unknown key {k}" for k in val if k not in keys]
+    if "setting" in val:
+        out += _check_setting(val["setting"], False)
+    for freq in ("daily", "hourly"):
+        if top and freq in val:
+            out += _check_setting(val[freq], False)
+    for site, v in (val.get("sites") or {}).items():
+        out += [f"site {site}: {p}" for p in _check_setting(v, False)]
+    return out
+
+
+def store_setting(stores, name, freq):
+    """
+    The setting of product name at freq, its settings per site and its retry
+    statuses: the default, then every entry whose key is name or a pattern that
+    matches it, in file order, so that a later entry applies over an earlier one.
+    """
+    out = {"setting": stores["default"], "sites": {},
+           "retry_status": list(stores["retry_status"])}
+
+    def apply(val):
+        if isinstance(val, str):
+            out["setting"] = val
+            return
+        if "setting" in val:
+            out["setting"] = val["setting"]
+        if "retry_status" in val:
+            out["retry_status"] = list(val["retry_status"])
+        out["sites"].update(val.get("sites") or {})
+
+    products = stores["products"]
+    for key in [k for k in products if fnmatch.fnmatchcase(name, k)]:
+        val = products[key]
+        apply(val)
+        if isinstance(val, dict) and freq in val:
+            apply(val[freq])
+    return out
 
 
 def recipe_path(cube, freq):

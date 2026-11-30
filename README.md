@@ -263,7 +263,7 @@ percent go to Snakemake. `LOCAL=1` runs the jobs on this machine instead; see
 "Running without SLURM" below.
 
 The [Snakefile](Snakefile) and the catalog,
-[configuration/pipeline.json](configuration/pipeline.json), define these jobs:
+[configuration/pipeline.yaml](configuration/pipeline.yaml), define these jobs:
 
 **4a. Extract the products into the store.** `extract` runs
 [extract_product.py](extract_product.py) once per product and resolution, with up to
@@ -273,8 +273,8 @@ The [Snakefile](Snakefile) and the catalog,
 - It also writes `MANIFEST.csv`, with one row per site and its status: `ok`, `none`
   for no data, `error`, or `stale` for a failure that kept the earlier file.
 - When the job ends it writes the marker `EXTRACTED`.
-- A site whose stage hash did not change is skipped. The hash covers the site's
-  registry row, the dates, the dataset json and the extractor code.
+- What happens to the sites a product already holds is set in the `stores` section
+  of the catalog, per product, frequency and site, as described below.
 
 **4b. Assemble the CLIFF input cubes.** `assemble` runs `run_extraction.py` with
 the recipes `configuration/cubes/cliffin_*_hourly.json`. It writes
@@ -339,9 +339,29 @@ Where to look when something fails:
 
 ## What makes a step run again
 
-Snakemake reruns a job when one of its inputs is newer than its marker, or when its
-rule changed. Inside an extract job, `extract_product.py` then extracts only the
-sites whose stage hash changed. The hash covers:
+The `stores` section of [configuration/pipeline.yaml](configuration/pipeline.yaml)
+lists every product with what a run does with the sites it already holds. Its
+comments describe the settings.
+The settings are:
+
+| Setting | Sites extracted |
+|---|---|
+| `skip` | sites never extracted, and sites whose status is in `retry_status` |
+| `update` | as `skip`, and sites whose stage hash changed |
+| `overwrite` | every site |
+| `off` | none; the product is not run, and its cubes are assembled without it |
+
+`retry_status` is `error`, `stale` and `none` by default, so a site whose input was
+missing is tried again on the next run of its product. A setting can be given to a
+product, to one of its frequencies or to single sites, and a key with `*` is a
+pattern over product names. The setting of a product is a parameter of its extract
+job, so editing it reruns that job alone. `MANIFEST.csv` records the setting of
+each site and the decision of the last run: `new`, `changed`, `retry <status>`,
+`file missing`, `overwrite`, `kept` or `off`. `./pipeline_check.sh store` shows
+the setting of each product.
+
+Snakemake also reruns a job when one of its inputs is newer than its marker, or when
+its rule changed. The stage hash covers:
 - the site's registry row and the dates;
 - the dataset json and the extractor code;
 - for the Shuttle, C2F, Landsat and PyCLIFF products, the size and time of the
@@ -354,7 +374,7 @@ sites whose stage hash changed. The hash covers:
 | `all_sites_multi_with_ru_flux_and_oneflux.csv`, a site list, a new csv in `site_lists/`, the PFT fallback or overrides, the coordinate overrides | the registry, then every extract job, only for the sites whose registry row changed, then every cube | nothing |
 | A new Shuttle listing | nothing, since Snakemake does not track the listing | `./run_workflow.sh --forcerun registry` |
 | New data in the Shuttle, C2F or Landsat cache | nothing, since the caches are inputs marked `ancient` | `./pipeline_check.sh store --hash`, then the `--forcerun` command it prints |
-| New data in any other prefetch cache, for sites already extracted | nothing, and their hash does not change either | `extract_product.py <product> <freq> --force --sites A,B`, then `--forcerun` its `EXTRACTED` |
+| New data in any other prefetch cache, for sites already extracted | nothing, and their hash does not change either | set the sites, or the product, to `overwrite` in `stores`, run, and set them back |
 | A new version of PyCLIFF | nothing, since only the inputs of a fit are tracked | see "A new version of the code" below |
 
 `--forcerun <marker>` runs that job again and then every job after it, so the cubes
@@ -389,9 +409,10 @@ On a computer outside the cluster, the global maps, the ERA5 files and the fluxc
 cube on `/Net` cannot be read. The steps that read them fail, while the others run
 on local copies:
 - Give a copy of the catalog a `path_map` that moves the cluster paths, for example
-  `"path_map": {"/Net/Groups/BGI/work_3/sindbad/site_cubes": "~/site_cubes"}`.
-- Pass the copy with `snakemake --config catalog=<json>`,
-  `extract_product.py --catalog <json>` or `pipeline_check.py --catalog <json>`.
+  `path_map: {/Net/Groups/BGI/work_3/sindbad/site_cubes: ~/site_cubes}`. The copy
+  may be yaml or json.
+- Pass the copy with `snakemake --config catalog=<file>`,
+  `extract_product.py --catalog <file>` or `pipeline_check.py --catalog <file>`.
 - `prefetch.py --cache-dir <folder>` fills the caches in another folder with the
   same layout, for example to copy them to the cluster afterwards.
 
@@ -450,9 +471,9 @@ More Landsat scenes work the same way. Prefetch them, then use
    source path or `cache_path`, and the variables. Then add the name of the dataset
    to the `dataset` block of `configuration/sindbad/sindbad_extraction_main.json` and
    `configuration/hourly/hourly_extraction_main.json`.
-3. Add the product to `products` of `configuration/pipeline.json`, for example
-   `"name": {"mode": "prefetch", "sites": "all", "freqs": ["daily", "hourly"],
-   "env": "main"}`.
+3. Add the product to `products` of `configuration/pipeline.yaml`, for example
+   `name: {mode: prefetch, sites: all, freqs: [daily, hourly], env: main}`, and
+   its line to `stores`, such as `name: update`.
 4. Add it to `sel_datasets` of the cube recipes in `configuration/cubes/` that should
    hold it.
 5. For a prefetched product, add a line to `prefetch_all.sh` and prefetch it.
@@ -470,7 +491,7 @@ More Landsat scenes work the same way. Prefetch them, then use
    step 1. Give them dataset jsons in `configuration/sindbad/` and
    `configuration/hourly/`, plus one in `configuration/cliff/` for the hourly CLIFF
    input.
-3. Add its products to `products` of `pipeline.json` with
+3. Add its products to `products` of `pipeline.yaml` with
    `"sites": "in_<NAME>"`.
 4. Copy `configuration/cubes/Shuttle_{daily,hourly}.json` to
    `<NAME>_{daily,hourly}.json`. In the copy, set:
@@ -478,13 +499,13 @@ More Landsat scenes work the same way. Prefetch them, then use
    - the `registry` flag to `in_<NAME>`;
    - the tower products in `sel_datasets`.
 
-   Add an entry for the cube to `cubes` of `pipeline.json`.
+   Add an entry for the cube to `cubes` of `pipeline.yaml`.
 5. For CLIFF gap filling, make its hourly CLIFF input in one of two ways:
    - a cliffin recipe as `cliffin_Shuttle_hourly.json`, with an entry with
      `"run": "cliffin"` in `cubes`;
    - files of its own.
 
-   Then add the source to `pycliff.sources` of `pipeline.json` with its flag and
+   Then add the source to `pycliff.sources` of `pipeline.yaml` with its flag and
    `site_input` pattern. The products `pycliff_era5.<NAME>` and
    `pycliff_crujra.<NAME>` then exist.
 6. Check one site first with `python run_site.py <site> --collections <NAME>
@@ -496,7 +517,7 @@ More Landsat scenes work the same way. Prefetch them, then use
    `prefetch/cliff_forcing/ERA5.e1/`. Add a `pycliff_<forcing>.json` like
    `pycliff_era5.json` in `configuration/sindbad/` and `configuration/hourly/`, and
    a source json in PyCLIFF.
-2. Add the dataset to `pycliff.datasets` of `pipeline.json`, and to
+2. Add the dataset to `pycliff.datasets` of `pipeline.yaml`, and to
    `pycliff.freqs` when it is coarser than hourly.
 3. Add it to `sel_datasets` and `store.products` of the cube recipes, as
    `pycliff_crujra` is there.
@@ -515,7 +536,7 @@ More Landsat scenes work the same way. Prefetch them, then use
 
 ## Products
 
-[configuration/pipeline.json](configuration/pipeline.json) lists every product, with
+[configuration/pipeline.yaml](configuration/pipeline.yaml) lists every product, with
 the sites it covers and its resolutions. The dataset jsons in `configuration/sindbad`,
 `configuration/hourly`, `configuration/cliff` and `configuration/ancillary` give the
 source paths and variables. The extractors are in [extractors/](extractors/).

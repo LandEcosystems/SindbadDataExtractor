@@ -5,7 +5,7 @@ What each step of a run of the site cubes has done, read from the files that the
 steps write. Nothing is fetched or extracted.
 
 usage:
-    python pipeline_check.py [step ...] [--catalog json] [--products p ...]
+    python pipeline_check.py [step ...] [--catalog file] [--products p ...]
                              [--hash] [--errors n]
 
 The steps, in the order of README.md:
@@ -225,9 +225,11 @@ def check_store(cat, products=None, hashes=False, n_errors=5):
         print("no registry yet, run step 1 first")
         return
     no_marker, rerun, failed = [], [], []
+    stores = pl.load_stores(cat)
     names = sorted(products or cat["products"])
     w = max(len(n) for n in names) + 1
-    print(f"{'product':{w}s} {'freq':6s} {'sites':>5} {'ok':>5} {'none':>5} "
+    print(f"{'product':{w}s} {'freq':6s} {'setting':12s} {'sites':>5} {'ok':>5} "
+          f"{'none':>5} "
           f"{'error':>5} {'stale':>5} {'todo':>5}"
           + (f" {'changed':>7}" if hashes else "") + "  EXTRACTED")
     for name in names:
@@ -246,7 +248,9 @@ def check_store(cat, products=None, hashes=False, n_errors=5):
             man = man[man["site"].isin(sites)]
             counts = man["status"].value_counts()
             todo = len(set(sites) - set(man["site"]))
-            row = (f"{name:{w}s} {freq:6s} {len(sites):>5} "
+            st = pl.store_setting(stores, name, freq)
+            label = st["setting"] + (f"+{len(st['sites'])}" if st["sites"] else "")
+            row = (f"{name:{w}s} {freq:6s} {label:12s} {len(sites):>5} "
                    + " ".join(f"{int(counts.get(s, 0)):>5}"
                               for s in ("ok", "none", "error", "stale"))
                    + f" {todo:>5}")
@@ -265,7 +269,8 @@ def check_store(cat, products=None, hashes=False, n_errors=5):
             bad = man[man["status"].isin(["error", "stale"])]
             if len(bad):
                 failed.append((name, freq, bad))
-    print("columns: ok extracted, none the extractor gave no data, error failed "
+    print("columns: setting in the stores of the catalog, +n sites with a setting "
+          "of their own, ok extracted, none the extractor gave no data, error failed "
           "without an earlier file, stale failed and kept the earlier file, todo "
           "not extracted yet" + (", changed extracted again by the next run"
                                  if hashes else ""))

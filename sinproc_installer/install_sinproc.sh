@@ -5,7 +5,7 @@
 #   ./install_sinproc.sh [prefix]
 #
 # The prefix defaults to tools/env of the site cubes, which is what envs of
-# configuration/pipeline.json and pycliff_python of the CLIFF configs point to.
+# configuration/pipeline.yaml and pycliff_python of the CLIFF configs point to.
 # fluxcom and PyCLIFF are installed in development mode from their clones next to
 # this repository, tools/fluxcom and tools/PyCLIFF, which FLUXCOM_DIR and PYCLIFF_DIR
 # override. The environment is made again when it exists.
