@@ -11,6 +11,7 @@ from fluxcom.providers import EddyProvider
 from fluxcom import transformers
 
 from extractors.BasexTractor import BasexTractor
+import copy
 import logging
 logger = logging.getLogger(__name__)
 
@@ -29,11 +30,12 @@ def extract(dataset, site_info, config):
                               site=bxtr.site)
     src_vars_j = [_var.name for _var in src_prov_j.variables]
 
+    # the daily transforms are added per variable, since QC flags kept as booleans
+    # without a threshold, such as P_QC, need the day mean
     src_prov_ec = EddyProvider(cubepath=bxtr.flx_cubepath,
                                                version=bxtr.provider_version,
                                                site=bxtr.site,
-                                               NEE_partitioning_method=None,
-                                               transforms=transformers.hourly_to_daily)
+                                               NEE_partitioning_method=None)
     src_vars_ec = [_var.name for _var in src_prov_ec.variables]
     src_data = []
     for tar_name in bxtr.vars_list:
@@ -51,7 +53,12 @@ def extract(dataset, site_info, config):
             else:
                 src_name_ec = 'NEE_QC'
                 
-            data_ec = src_prov_ec.get_data(
+            prov_ec = copy.deepcopy(src_prov_ec)
+            if bxtr.unthresholded_qc_bool(src_name_ec, prov_ec):
+                prov_ec.add_transform([transformers.temporal.DayMean()])
+            else:
+                prov_ec.add_transform(transformers.hourly_to_daily)
+            data_ec = prov_ec.get_data(
                         Variable(src_name_ec,
                         units=bxtr.vars[tar_name]['sourceVariableUnit'],
                         partitioning=bxtr.vars[tar_name]['partitioning']))

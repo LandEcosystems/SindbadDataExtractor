@@ -141,6 +141,9 @@ class BasexTractor:
                         ft.wDayMean(
                             src_prov.get_data(
                                 ft.Variable(self.vars[tar_name]["weightVar"]))))
+                elif self.unthresholded_qc_bool(
+                        self.vars[tar_name]["sourceVariableName"], src_prov):
+                    transform = [ft.transformers.temporal.DayMean()]
                 else:
                     transform = ft.transformers.hourly_to_daily
             elif self.temporal_resolution == "hourly":
@@ -155,6 +158,21 @@ class BasexTractor:
                 else:
                     transform = []
             return transform
+
+    @staticmethod
+    def unthresholded_qc_bool(src_name, src_prov):
+        """
+        src_name is a QC flag that the fluxcom package keeps as a boolean without a
+        threshold, such as P_QC, which only marks the hours with a value. Its daily
+        aggregation in the package compares the day mean with the threshold, which
+        fails for None, so such a flag takes the day mean, the fraction of the
+        hours with a value.
+        """
+        for v in src_prov.variables:
+            if v.name == src_name:
+                return (v.variant.get("data_type") == "qc_bool"
+                        and v.variant.get("qc_threshold") is None)
+        return False
 
     def log_var_end(self, data, tar_name, transforms):
         shut.log_datavar_info(
@@ -180,8 +198,11 @@ class BasexTractor:
         fraction of time steps that are NaN, since merged variables are meant to
         have a value everywhere.
         """
-        da = data[tar_name] if tar_name in data else data
-        vals = np.asarray(da.to_array() if hasattr(da, "to_array") else da, float)
+        # tar_name in a DataArray would compare it with every value, one lazy
+        # element at a time, so the name is looked up in a Dataset only
+        if isinstance(data, xr.Dataset):
+            data = data[tar_name] if tar_name in data else data.to_array()
+        vals = np.asarray(data, float)
         n_nan = int(np.isnan(vals).sum())
         if n_nan == 0:
             return
