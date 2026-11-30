@@ -75,8 +75,13 @@ Once every cell and year of a site is in year files or older pixel files, its pi
 file is written from them. Every prefetch run does this for every variable at its
 end, under a lock, so the task of a cluster array that writes the last year file of
 a variable also writes its pixel files. prefetch.py --part i/n splits the variable
-and year pairs over the tasks, part i taking the pairs i, i + n and so on, so an
-array of as many tasks as years gives each task one year of every variable.
+and year pairs over the tasks, part i taking the pairs i, i + n and so on.
+
+The monthly files lie on a StorNext file system that serves a few sequential readers
+far better than many. The Julia extraction of March 2025 read all of them with 9
+jobs of one reader each in under 9 hours, about 650 MB/s in all, while 10 tasks of
+8 workers each got about 340 MB/s and 20 such tasks about 90 MB/s. The cluster
+array therefore runs 9 tasks of one worker each, and n_workers of the json is 1.
 
 The log of pycliff-extract is printed line by line as it runs, each line after the
 variable, so it lands in the log of the prefetch job.

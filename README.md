@@ -180,7 +180,7 @@ within 0.01 deg. A site that moved further is therefore fetched again.
 
 | Dataset | What | Job | Cache |
 |---|---|---|---|
-| `cliff_forcing_era5` | ERA5 hourly at the grid cells around each site, the forcing of PyCLIFF | array of 76, one year each, 1950 to 2025 | `prefetch/cliff_forcing/ERA5.e1/` |
+| `cliff_forcing_era5` | ERA5 hourly at the grid cells around each site, the forcing of PyCLIFF | array of 9 with one reader each, which the file system serves faster than many | `prefetch/cliff_forcing/ERA5.e1/` |
 | `cliff_forcing_crujra` | CRUJRA v4.10, 6 hourly, from SINDBAD-TRENDY | array of 10, one variable each | `prefetch/cliff_forcing/CRUJRA.v4.10/` |
 | `ndvi_clms300`, `ndvi_clms1km` | Copernicus NDVI, 300 m and 1 km | array, one year each | `prefetch/clms_ndvi_300m/`, `clms_ndvi_1km/` |
 | `lai_clms300`, `lai_clms1km` | Copernicus LAI, 300 m and 1 km | array, one year each | `prefetch/clms_lai_300m/`, `clms_lai_1km/` |
