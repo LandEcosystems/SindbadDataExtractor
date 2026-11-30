@@ -14,7 +14,7 @@
     "fix_bugs": true,
     "n_workers": 8,
     "read_strategy": "slab",
-    "rows_max": 8,
+    "rows_max": 0,
     "variables": [
         "t2m",
         "q",

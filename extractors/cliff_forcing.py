@@ -59,8 +59,11 @@ take tens of thousands of scattered reads each, so the ERA5 json sets slab, whic
 reads whole fields 24 hours at a time in the order they lie in the file. A slab costs
 the same whatever the number of cells, 1.4 GiB per ERA5 month, so a variable year
 whose cells lie on at most rows_max latitude rows of the json is read with rows
-instead, which reads only those rows. On perilla rows took 34 s for a month of 6
-cells on 4 rows, against about 140 s per slab with ten tasks reading at once.
+instead, which reads only those rows, 0 by default. Rows makes thousands of small
+reads per month, which wait on the file system client of the node. Alone on
+perilla rows took 34 s for a month of 6 cells on 4 rows, against about 140 s per
+slab with ten tasks reading at once. Ten tasks of an array on one node took about
+25 minutes per month with rows, so rows_max suits a run of a few tasks only.
 
 A monthly file whose time does not decode to hours of its year, such as the ws10
 files of 2024 and 2025 on the cluster, whose time is in seconds since 1970 but
