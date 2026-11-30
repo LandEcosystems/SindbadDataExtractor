@@ -2,9 +2,6 @@
     "output_dir_path": "",
     "diagnostic_plots": true,
     "njobs_parallel": 25,
-    "sites_toRun1": [
-        "AT-Neu"
-    ],
     "sites_toRun": [
         "all"
     ],
@@ -13,8 +10,9 @@
     "temporal_resolution": "",
     "FLUXNET_version": "",
     "config_dir_path": "./",
-
-    "resample_output": [""],
+    "resample_output": [
+        ""
+    ],
     "allow_extraction_errors": false,
     "sel_gapfills": "none",
     "gap_fill": {

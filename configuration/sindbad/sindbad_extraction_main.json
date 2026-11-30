@@ -2,9 +2,6 @@
     "output_dir_path": "",
     "diagnostic_plots": true,
     "njobs_parallel": 20,
-    "sites_toRun1": [
-        "BE-Bra"
-    ],
     "sites_toRun": [
         "all"
     ],
@@ -15,31 +12,10 @@
     "config_dir_path": "./",
     "ancillary_config_dir_path": "../ancillary/",
     "resample_output": [],
-    "nsel_gapfills": "cruncep crujra",
     "sel_gapfills": "none",
-    "sel_gapfillsb": "erai crujra",
-    "sel_gapfillse": "erai",
     "allow_extraction_errors": true,
-    "gap_fill": {
-        "erai": {
-            "target": "bgi_FLUXCOM_clim",
-            "source": "cliff_erai",
-            "qc_thres": 0.85
-        },
-        "cruncep": {
-            "target": "bgi_FLUXCOM_clim",
-            "source": "cliff_crun",
-            "qc_thres": 0.85
-        },
-        "crujra": {
-            "target": "bgi_FLUXCOM_clim",
-            "source": "cliff_cruj",
-            "qc_thres": 0.85
-        }
-    },
-    "sel_datasets": "all except cliff_crun cliff_cruj cliff_erai era5_API shuttle_obs shuttle_clim jung_C2F modis_MxD11A1 modis_MxDx1x1 ltl07_obs ltl07_clim pycliff_era5 cliff_forcing_era5 pycliff_crujra cliff_forcing_crujra",
-    "sel_datasetsa": "bgi_FLUXCOM_obs",
-    "sel_datasetst": "agb agb_merged",
+    "gap_fill": {},
+    "sel_datasets": "all except era5_API shuttle_obs shuttle_clim jung_C2F ltl07_obs ltl07_clim pycliff_era5 cliff_forcing_era5 pycliff_crujra cliff_forcing_crujra",
     "dataset": {
         "bgi_FLUXCOM_obs": "fluxcom_obs.json",
         "bgi_FLUXCOM_clim": "fluxcom_clim.json",
@@ -47,10 +23,6 @@
         "merged_qc": "merged_QC.json",
         "jung_qc": "jung_QC.json",
         "nelson_tea": "nelson_TEA.json",
-        "modis_MCD43A_mergedNDVI": "modis_MCD43A_mergedNDVI.json",
-        "modis_MCD43A": "modis_MCD43A.json",
-        "modis_MxDx1x1": "modis_MxDx1x1.json",
-        "modis_MxD11A1": "modis_MxD11A1.json",
         "soilgrids": "soilgrids.json",
         "pft_cgls": "pft_cgls.json",
         "pft": "pft_modis.json",
@@ -80,9 +52,6 @@
         "fa_gami": "forestAge_gami.json",
         "atmCO2": "atmCO2_point.json",
         "agb": "agb.json",
-        "cliff_erai": "cliff_erai_csv.json",
-        "cliff_crun": "cliff_cruncepv8_csv.json",
-        "cliff_cruj": "cliff_crujrav2_2_csv.json",
         "swinpot_calc": "swinpot_calc.json",
         "era5_API": "era5_API.json",
         "shuttle_obs": "fluxnet_shuttle_obs.json",

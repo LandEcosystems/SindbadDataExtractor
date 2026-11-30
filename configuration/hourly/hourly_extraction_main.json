@@ -2,9 +2,6 @@
     "output_dir_path": "",
     "diagnostic_plots": true,
     "njobs_parallel": 50,
-    "sites_toRun1": [
-        "BE-Bra"
-    ],
     "sites_toRun": [
         "all"
     ],
@@ -14,35 +11,15 @@
     "FLUXNET_version": "",
     "config_dir_path": "./",
     "ancillary_config_dir_path": "../ancillary/",
-    "resample_output": [""],
-    "nsel_gapfills": "cruncep crujra",
+    "resample_output": [
+        ""
+    ],
     "sel_gapfills": "no",
     "allow_extraction_errors": true,
-    "gap_fill": {
-        "erai": {
-            "target": "bgi_FLUXCOM_clim",
-            "source": "cliff_erai",
-            "qc_thres": 0.85
-        },
-        "cruncep": {
-            "target": "bgi_FLUXCOM_clim",
-            "source": "cliff_crun",
-            "qc_thres": 0.85
-        },
-        "crujra": {
-            "target": "bgi_FLUXCOM_clim",
-            "source": "cliff_cruj",
-            "qc_thres": 0.85
-        }
-    },
-    "sel_datasetsa": "bgi_FLUXCOM_obs bgi_FLUXCOM_clim swinpot",
-    "sel_datasets_a": "bgi_FLUXCOM_obs bgi_FLUXCOM_clim swinpot bgi_FLUXCOM_clim_era5 nelson_tea",
-    "sel_datasets": "all except cliff_crun cliff_cruj cliff_erai era5_API shuttle_obs shuttle_clim jung_C2F ltl07_obs ltl07_clim pycliff_era5 cliff_forcing_era5 pycliff_crujra cliff_forcing_crujra",
-    "sel_datasets1": "bgi_FLUXCOM_clim_era5",
-
+    "gap_fill": {},
+    "sel_datasets": "all except era5_API shuttle_obs shuttle_clim jung_C2F ltl07_obs ltl07_clim pycliff_era5 cliff_forcing_era5 cliff_forcing_crujra",
     "dataset": {
         "bgi_FLUXCOM_obs": "fluxcom_obs.json",
-        "bgi_FLUXCOM_clim_era5": "fluxcom_clim_era5.json",
         "bgi_FLUXCOM_clim": "fluxcom_clim.json",
         "nelson_tea": "nelson_TEA.json",
         "soilgrids": "soilgrids.json",
@@ -74,9 +51,6 @@
         "fa_gami": "forestAge_gami.json",
         "atmCO2": "atmCO2_point.json",
         "agb": "agb.json",
-        "cliff_erai": "cliff_erai_csv.json",
-        "cliff_crun": "cliff_cruncepv8_csv.json",
-        "cliff_cruj": "cliff_crujrav2_2_csv.json",
         "swinpot_calc": "swinpot_calc.json",
         "era5_API": "era5_API.json",
         "shuttle_obs": "fluxnet_shuttle_obs.json",

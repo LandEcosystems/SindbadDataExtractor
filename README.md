@@ -563,7 +563,7 @@ package and never change, since the v0.07 site cube does not change.
 | [validation/shuttle_vs_fluxnet2015](validation/shuttle_vs_fluxnet2015) | Comparison of the Shuttle data with FLUXNET2015, with a dashboard |
 | [slurm_scripts/](slurm_scripts/) | One `run_site.py` job per site, the alternative to Snakemake |
 | [juicer/](juicer/) | Inventory of the global data on the cluster |
-| `run_extraction.sh`, `run_extraction_cliff.sh`, `run_extraction_hourly.sh`, `check_sites_v006.py` | The runs from before the workflow, with fixed paths to old environments. Not used by the workflow |
+| `check_sites_v006.py` | A check from before the workflow, with fixed paths to old environments. Not used by the workflow |
 
 # Contact
 
