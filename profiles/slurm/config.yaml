@@ -13,6 +13,9 @@ cluster-generic-submit-cmd: >-
 # jobs only bounds the number of jobs on top of that
 jobs: 200
 latency-wait: 60
+# a failed job stops only the jobs that need its output, so every other product
+# and cube still runs
+keep-going: true
 rerun-incomplete: true
 default-resources:
   mem_mb: 32000

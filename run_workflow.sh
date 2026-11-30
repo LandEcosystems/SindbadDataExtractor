@@ -68,7 +68,7 @@ export SINDBAD_MAX_CPUS=$cpus
 if [ -n "${LOCAL:-}" ]; then
     echo "running here with $cpus cpus, $percent% of $from"
     exec "$snakemake" "$@" --cores "$cpus" --resources cpus="$cpus" \
-        --rerun-incomplete
+        --rerun-incomplete --keep-going
 fi
 echo "running with $cpus cpus, $percent% of $from"
 exec "$snakemake" "$@" --profile profiles/slurm --resources cpus="$cpus"
