@@ -54,7 +54,7 @@ def flatten_xr_hour_to_time(x_data):
         x_data = x_data.rename({
             'time': 'date'
         }).stack(time=('date', 'hour')).reset_index('time')
-        times = pd.date_range(time1, periods=len(x_data['time']), freq='H')
+        times = pd.date_range(time1, periods=len(x_data['time']), freq='h')
         x_data['time'] = times
     else:
         x_data = x_data

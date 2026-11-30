@@ -318,9 +318,9 @@ def write_netcdf(ds, exp_settings, site, resampled=None):
 def resample_data(_data, _res):
 
     if _res == 'monthly':
-        _data_out = _data.resample(time='1M').mean()
+        _data_out = _data.resample(time='1ME').mean()
     elif _res == 'annual':
-        _data_out = _data.resample(time='1Y').mean()
+        _data_out = _data.resample(time='1YE').mean()
     else:
         sys.exit(f'{_res} resampling is not implemented')
     return _data_out
