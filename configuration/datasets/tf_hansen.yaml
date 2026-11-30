@@ -1,0 +1,38 @@
+# tf_hansen, read by extractors/treefrac_hansen.py
+extractor: treefrac_hansen
+var_suffix: hansen
+cache_path: ''
+fetch_missing: false
+n_workers: 4
+years: [2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023]
+time_placement: annual_extend
+insitu_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/insitu/FLUXNET_veg_frac.csv
+pft_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/insitu/PFT_consolidated.csv
+tree_pfts: [ENF, EBF, DBF, DNF, MF, SAV, WSA]
+source_dir: /Net/Groups/BGI/data/DataStructureMDI/DATA/Incoming/landsat_treecover/Hansen_GFC_2023_v1.11
+base_info:
+  variableUnit: adimensional
+  bounds: [0, 1]
+  sourceVariableUnit: '%'
+  source2sindbadUnit: 0.01
+  sourceDataProductName: Hansen GFC v1.11
+  publication: DOI:10.1126/science.1244693
+  data_path: /Net/Groups/BGI/data/DataStructureMDI/DATA/Incoming/landsat_treecover/Hansen_GFC_2023_v1.11
+  component: ''
+  merge_insitu: false
+  description: Mean treecover2000 of the 30 m grid cells with centres within 1 km great-circle distance of the site, with grid cells lost by the year set to 0, over land and water grid cells, per year from 2000 to 2023 with the nearest year outside that range.
+sel_variables: all
+variables:
+  treeFrac:
+    sourceVariableName: treecover2000
+    nameShort: tree_fraction
+    nameLong: Tree cover fraction within 1 km
+    component: tree
+  treeFrac_merged:
+    sourceVariableName: tree
+    nameShort: tree_fraction_hansen_merged
+    nameLong: Tree fraction, in situ where available else Hansen GFC v1.11
+    component: tree
+    merge_insitu: true
+    sourceDataProductName: FLUXNET_veg_frac.csv and Hansen GFC v1.11
+    description: FLUXNET_veg_frac.csv frac_overstory for forest and savanna PFTs and 0 for other PFTs in the csv, otherwise the product tree fraction, capped at the in-situ vegetation fraction. The in-situ value is used in every year

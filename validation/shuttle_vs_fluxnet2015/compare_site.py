@@ -6,19 +6,18 @@ import numpy as np, pandas as pd, xarray as xr
 from common import CACHE, REF, REPO
 logging.disable(logging.WARNING)
 warnings.filterwarnings("ignore")
-from utils.setup_config import get_variable_info
+from utils.setup_config import get_variable_info, load_dataset
 import extractors.fluxnet_shuttle as fs
 
 LAG_VARS = ["SW_IN", "TA", "NEE", "LE", "H", "GPP_NT"]
 
 
 def shuttle(reso, site, lat, lon, start, end):
-    folder = {"daily": "sindbad", "hourly": "hourly"}[reso]
     cfg = {"temporal_resolution": reso, "start_date": start, "end_date": end,
            "fluxcom_cube_path": "", "FLUXNET_version": "shuttle", "dataset": {},
            "sel_datasets": ["shuttle_obs", "shuttle_clim"]}
     for k in ["obs", "clim"]:
-        d = json.load(open(f"{REPO}/configuration/{folder}/fluxnet_shuttle_{k}.json"))
+        d = load_dataset(f"shuttle_{k}", reso)
         d["cache_path"] = CACHE
         cfg["dataset"][f"shuttle_{k}"] = d
     _, cfg = get_variable_info(cfg)

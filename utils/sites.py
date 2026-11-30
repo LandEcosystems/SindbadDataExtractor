@@ -5,7 +5,8 @@ The site registry, the consolidated site list that consolidate_sites.py writes. 
 gives the coordinates and UTC offset of every site and the sites of each network
 flag, in place of the fluxcom site cube.
 
-A main json names it in its registry block:
+The settings of a cube name it in their registry block, which
+utils/pipeline.py cube_config fills from the catalog:
     "registry": {"path": "<sites_consolidated.csv>", "flag": "in_FLUXNET2015"}
 flag selects the sites of a run. It may be a list of flags, of which any one is
 enough, or "all".

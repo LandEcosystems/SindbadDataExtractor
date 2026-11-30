@@ -38,30 +38,44 @@ sapfluxnet:
   zip: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/sapfluxnet/0.1.5.zip
 fluxcom_cube: /Net/Groups/BGI/work_4/scratch/fluxcom/sitecube_proc/v0.07/site_cube/
 
-# --- environments and configs --------------------------------------------------
-# path_map: replaces the start of every path here and in the dataset jsons, for a
-#   local copy, for example
+# --- environments and run settings -------------------------------------------
+# path_map: replaces the start of every path here and in the datasets, for a local
+#   copy, for example
 #   /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data: ~/data/ancillary
 # envs: the python of each environment, named by env of a product
-# base_configs: the main json and config folders of each base of a product, which
-#   is its frequency unless the product sets base
 path_map: {}
 envs:
   main: /Net/Groups/BGI/work_3/sindbad/site_cubes/tools/env/bin/python
   prefetch: /Net/Groups/BGI/work_3/sindbad/site_cubes/tools/env/bin/python
-base_configs:
-  daily:
-    main: configuration/sindbad/sindbad_extraction_main.json
-    config_dir: configuration/sindbad
-    ancillary_dir: configuration/ancillary
+
+# settings: the settings of every extraction and cube. default applies to all, and
+#   the block named by the base of a product or cube applies over it; the base is
+#   the frequency unless the product or cube sets base. The datasets are the files
+#   of configuration/datasets, one per dataset key.
+#   start_date, end_date: the time axis of every product and cube
+#   njobs_parallel: sites at once, unless the workflow gives the job its cpus
+#   diagnostic_plots: plots of each site of a cube
+#   allow_extraction_errors: a cube keeps a site whose dataset fails, without it
+#   resample_output: also write the cubes at these coarser resolutions
+#   sites_toRun: the sites of a cube, all or a list
+#   sel_gapfills, gap_fill: gap filling of one dataset by another, none here
+settings:
+  default:
+    start_date: '1979-01-01'
+    end_date: '2025-12-31'
+    njobs_parallel: 20
+    diagnostic_plots: true
+    allow_extraction_errors: true
+    resample_output: []
+    sites_toRun: [all]
+    sel_gapfills: none
+    gap_fill: {}
+  daily: {}
   hourly:
-    main: configuration/hourly/hourly_extraction_main.json
-    config_dir: configuration/hourly
-    ancillary_dir: configuration/ancillary
+    njobs_parallel: 50
   cliff:
-    main: configuration/cliff/cliffin_exp_config.json
-    config_dir: configuration/cliff
-    ancillary_dir: configuration/ancillary
+    njobs_parallel: 25
+    allow_extraction_errors: false
 
 # --- products ------------------------------------------------------------------
 # releases and release_datasets make the products of the FLUXCOM v0.07 releases,
@@ -109,7 +123,7 @@ pycliff:
 #   mode: prefetch reads a cache that prefetch.py fills, cluster reads the cluster
 #         files, insitu a table, derived computes it, legacy is a frozen copy
 #   sites: the registry flag of the sites it covers, or all
-#   freqs: its frequencies; env: its environment; base: its base config
+#   freqs: its frequencies; env: its environment; base: its block of settings
 products:
   ltl07_obs:           {mode: legacy, sites: in_LaThuile2007, freqs: [daily, hourly], env: main}
   ltl07_clim:          {mode: legacy, sites: in_LaThuile2007, freqs: [daily, hourly], env: main}
@@ -152,17 +166,85 @@ products:
   swinpot_calc:        {mode: derived, sites: all, freqs: [daily, hourly], env: main}
 
 # --- cubes ---------------------------------------------------------------------
-# run: the kind of cube; recipe: its json, per frequency; collections: the sources
-#   it is assembled for, releases standing for every release; zarr: also combine
-#   its sites into one zarr store
+# groups: named lists of products that several cubes hold, used by their name in
+#   products of a cube
+groups:
+  site_products: [
+    soilgrids, pft_cgls, pft, pft_worldcover, vf_pft, vf_hilda, tf_hansen,
+    vf_esacci, vf_cgls, vf_worldcover, vf_modis, vf_fcover, wf_chm, vf_s2,
+    vf_s2sl2p, ndvi_clms300, ndvi_clms1km, lai_clms300, lai_clms1km, ndvi_landsat,
+    pardig_lr, agb_esacci, sd_soilgrids, sd_insitu, vf_insitu, tf_insitu, fa_gami,
+    atmCO2, agb, swinpot_calc, 'pycliff_era5.{collection}',
+    'pycliff_crujra.{collection}'
+  ]
+
+# cubes: one entry per kind of cube, assembled for each of its collections and freqs
+#   run: the kind of cube, the first part of its folder <run>.<collection>.<DD|HR>
+#   collections: the sources it is assembled for, releases for every release
+#   flag: the registry flag of its sites, with {collection} for the collection
+#   products: the products it reads, in this order, by name or by group; {collection}
+#     stands for the collection, and a product not extracted at a frequency is left
+#     out of the cube of that frequency
+#   base: its block of settings, the frequency by default; settings: its own
+#   strip_suffix: suffixes taken off the variable names in the cube
+#   zarr: also combine its sites into one zarr store
 cubes:
-- {run: sindbad, recipe: 'configuration/cubes/v07_{freq}.json', collections: releases, freqs: [daily, hourly], zarr: true}
-- {run: sindbad, recipe: 'configuration/cubes/LaThuile2007_{freq}.json', collections: [LaThuile2007], freqs: [daily, hourly], zarr: true}
-- {run: sindbad, recipe: 'configuration/cubes/Shuttle_{freq}.json', collections: [Shuttle], freqs: [daily, hourly], zarr: true}
-- {run: cliffin, recipe: 'configuration/cubes/cliffin_v07_{freq}.json', collections: releases, freqs: [hourly], zarr: false}
-- {run: cliffin, recipe: 'configuration/cubes/cliffin_Shuttle_{freq}.json', collections: [Shuttle], freqs: [hourly], zarr: false}
-- {run: sindbad, recipe: 'configuration/cubes/SAPFLUXNET_{freq}.json', collections: [SAPFLUXNET], freqs: [daily, hourly], zarr: true}
-- {run: cliffin, recipe: 'configuration/cubes/cliffin_SAPFLUXNET_{freq}.json', collections: [SAPFLUXNET], freqs: [hourly], zarr: false}
+- run: sindbad
+  collections: releases
+  freqs: [daily, hourly]
+  flag: 'in_{collection}'
+  settings: {allow_extraction_errors: false}
+  zarr: true
+  products: ['bgi_FLUXCOM_obs.{collection}', 'bgi_FLUXCOM_clim.{collection}',
+             'bgi_FLUXCOM_surface.{collection}', 'merged_qc.{collection}',
+             'jung_qc.{collection}', 'nelson_tea.{collection}', site_products]
+- run: sindbad
+  collections: [LaThuile2007]
+  freqs: [daily, hourly]
+  flag: in_LaThuile2007
+  settings: {allow_extraction_errors: false}
+  zarr: true
+  products: [ltl07_obs, ltl07_clim, site_products]
+- run: sindbad
+  collections: [Shuttle]
+  freqs: [daily, hourly]
+  flag: in_OneFluxShuttle
+  settings: {allow_extraction_errors: false}
+  strip_suffix: [shuttle]
+  zarr: true
+  products: [shuttle_obs, shuttle_clim, jung_C2F, site_products]
+- run: cliffin
+  collections: releases
+  freqs: [hourly]
+  flag: 'in_{collection}'
+  base: cliff
+  settings: {diagnostic_plots: false}
+  zarr: false
+  products: ['cliffin.{collection}']
+- run: cliffin
+  collections: [Shuttle]
+  freqs: [hourly]
+  flag: in_OneFluxShuttle
+  base: cliff
+  settings: {diagnostic_plots: false}
+  zarr: false
+  products: [cliffin_shuttle]
+- run: sindbad
+  collections: [SAPFLUXNET]
+  freqs: [daily, hourly]
+  flag: in_SAPFLUXNET
+  settings: {allow_extraction_errors: false}
+  strip_suffix: [sapfluxnet]
+  zarr: true
+  products: [sapfluxnet_obs, sapfluxnet_clim, site_products]
+- run: cliffin
+  collections: [SAPFLUXNET]
+  freqs: [hourly]
+  flag: in_SAPFLUXNET
+  base: cliff
+  settings: {diagnostic_plots: false}
+  zarr: false
+  products: [cliffin_sapfluxnet]
 
 # --- stores --------------------------------------------------------------------
 # What a run of the workflow does with the sites each product already holds, per

@@ -1,0 +1,22 @@
+# pardig_lr, read by extractors/pardig.py
+extractor: pardig
+var_suffix: PARDIG
+cache_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/pardig_lr
+store: https://storage.googleapis.com/pardig_1/LR/zarr_rechunked_as_timeseries/1999_to_2023/predictions.zarr
+n_workers: 8
+base_info:
+  variableUnit: mm
+  bounds: [0, 150]
+  sourceVariableUnit: mm
+  sourceDataProductName: PARDIG-LR
+  isWater: true
+  skipUnitcheck: true
+  publication: 'PARDIG: Precipitation AI Reanalysis, Densely Inferred GPM, Google DeepMind, arXiv:2611.13941, data CC BY 4.0'
+  data_path: gs://pardig_1/LR/zarr_rechunked_as_timeseries/1999_to_2023/predictions.zarr
+  description: PARDIG-LR precipitation of the 0.1 degree grid cell nearest the site, 1999 to 2023, from 15 minute rates in UTC, as the amount of each local standard hour by the trapezoidal rule and the sum of the hours of a day. Independent of the towers. The authors note a change in its distribution before 2008.
+sel_variables: all
+variables:
+  P:
+    sourceVariableName: precipitation
+    nameShort: P
+    nameLong: precipitation, PARDIG-LR 0.1 degree

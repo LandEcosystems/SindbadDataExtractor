@@ -49,6 +49,5 @@ if [ -n "${SLURM_ARRAY_TASK_ID:-}" ]; then
 fi
 
 cd "${SLURM_SUBMIT_DIR:-.}"
-"$python" prefetch.py configuration/sindbad/sindbad_extraction_main.json "$dataset" \
-    --sites-csv "$registry" --all-sites --workers "${WORKERS:-${SLURM_CPUS_PER_TASK:-8}}" \
-    "${part[@]}" "$@"
+"$python" prefetch.py "$dataset" --sites-csv "$registry" \
+    --workers "${WORKERS:-${SLURM_CPUS_PER_TASK:-8}}" "${part[@]}" "$@"

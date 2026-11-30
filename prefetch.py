@@ -12,16 +12,15 @@ its rows at the old ones. Providers that set CACHE_BY_SITE_ID, such as the FLUXN
 Shuttle, whose tower data do not depend on the coordinates, look up the id alone.
 
 usage:
-    python prefetch.py <main json> [dataset ...] [--sites-csv csv] [--version v]
-                       [--workers n] [--step submit|status|process] [--part i/n]
+    python prefetch.py [dataset ...] [--sites-csv csv] [--catalog file] [--workers n]
+                       [--step submit|status|process] [--part i/n]
 
-The datasets are keys of the dataset block of the main json, by default all datasets
-whose json sets cache_path. Their jsons are read from the folder of the main json,
-or from the ancillary folder next to it.
-Sites and coordinates come from --sites-csv with site, latitude and longitude columns
-when given, otherwise from the site registry of the registry block of the main json,
-otherwise from the FLUXCOM site cube of --version, as in run_extraction.py. --step is
-only used by vf_modis, whose AppEEARS request is asynchronous.
+The datasets are files of configuration/datasets, read at daily resolution, by
+default all those that set cache_path but those of the cliffin cubes, which read
+the caches of other datasets. Sites and coordinates come
+from --sites-csv with site, latitude and longitude columns when given, otherwise
+from the site registry of the catalog. --step is only used by vf_modis, whose
+AppEEARS request is asynchronous.
 
 --part i/n, with i from 1 to n, fetches only part i of n of the work of the datasets
 whose prefetch takes a part, such as the years of clms_dekad or the sites of
@@ -49,36 +48,24 @@ to it, so a local copy needs the same layout.
 import argparse
 import importlib
 import inspect
-import json
 import os
 import sys
 
 import numpy as np
 import pandas as pd
 
-sys.path.append(os.getcwd())
-from utils.shared_utils import dataset_json_path  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import utils.pipeline as pl  # noqa: E402
+from utils.setup_config import dataset_keys, load_dataset  # noqa: E402
 import extractors.footprint_utils as fu  # noqa: E402
 
-# Paths of a dataset json that point into the cache folder.
+# Paths of a dataset that point into the cache folder.
 PATH_KEYS = ["cache_path", "peak_dir", "work_dir", "tiles_path", "code_dir",
              "shuttle_cache_path"]
 
 
-def site_table(args, main):
-    sites_csv = args.sites_csv or main.get("registry", {}).get("path", "")
-    if sites_csv:
-        df = pd.read_csv(sites_csv)
-    else:
-        import fluxcom.providers as prov
-        from utils.workflow_extraction import get_site_info
-        version = args.version or main["FLUXNET_version"]
-        cube = args.cubepath
-        sites = sorted(prov.EddyProvider(version=version, cubepath=cube).sites)
-        df = pd.DataFrame([get_site_info(s) for s in sites]).rename(
-            columns={"site_ID": "site"})
-    if main.get("sites_toRun", ["all"]) != ["all"] and not args.all_sites:
-        df = df[df["site"].isin(main["sites_toRun"])]
+def site_table(args, cat):
+    df = pd.read_csv(args.sites_csv or cat["registry"])
     return (df["site"].astype(str).tolist(), df["latitude"].astype(float).tolist(),
             df["longitude"].astype(float).tolist())
 
@@ -151,15 +138,10 @@ def check(name, info, sites, lats, lons, provider=None):
 def main():
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("main_json")
     p.add_argument("datasets", nargs="*")
-    p.add_argument("--sites-csv", default="")
-    p.add_argument("--version", default="")
-    p.add_argument("--cubepath",
-                   default="/Net/Groups/BGI/work_4/scratch/fluxcom/sitecube_proc/"
-                           "v0.07/site_cube")
-    p.add_argument("--all-sites", action="store_true",
-                   help="ignore sites_toRun of the main json")
+    p.add_argument("--sites-csv", default="",
+                   help="sites, by default those of the registry of the catalog")
+    p.add_argument("--catalog", default=pl.CATALOG)
     p.add_argument("--workers", type=int, default=None)
     p.add_argument("--step", default="process", choices=["submit", "status", "process"])
     p.add_argument("--check", action="store_true",
@@ -170,14 +152,20 @@ def main():
                    help="i/n: fetch only part i of n, for a cluster array")
     args = p.parse_args()
 
-    main = json.load(open(args.main_json))
-    conf_dir = os.path.dirname(os.path.abspath(args.main_json))
-    paths = {k: dataset_json_path(conf_dir, f) for k, f in main["dataset"].items()}
-    infos = {k: json.load(open(p)) for k, p in paths.items() if os.path.exists(p)}
+    cat = pl.load_catalog(args.catalog)
+    infos = {k: pl.map_paths(load_dataset(k, "daily"), cat["path_map"])
+             for k in dataset_keys()}
     if args.cache_dir:
         move_cache_dir(infos, os.path.abspath(os.path.expanduser(args.cache_dir)))
-    datasets = args.datasets or [k for k, v in infos.items() if v.get("cache_path")]
-    sites, lats, lons = site_table(args, main)
+    unknown = [k for k in args.datasets if k not in infos]
+    if unknown:
+        sys.exit(f"{unknown} are not datasets of configuration/datasets")
+    # the datasets of the cliffin cubes read the caches of other datasets
+    cliff = {e.get("dataset", n) for n, e in cat["products"].items()
+             if e.get("base") == "cliff"}
+    datasets = args.datasets or [k for k, v in infos.items()
+                                 if v.get("cache_path") and k not in cliff]
+    sites, lats, lons = site_table(args, cat)
     print(f"{len(sites)} sites, datasets: {datasets}")
 
     for name in datasets:

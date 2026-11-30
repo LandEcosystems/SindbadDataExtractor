@@ -19,5 +19,4 @@ if command -v squeue >/dev/null 2>&1; then
 fi
 
 echo "== sites in the caches"
-"$python" prefetch.py configuration/sindbad/sindbad_extraction_main.json "$@" \
-    --sites-csv "$registry" --all-sites --check
+"$python" prefetch.py "$@" --sites-csv "$registry" --check

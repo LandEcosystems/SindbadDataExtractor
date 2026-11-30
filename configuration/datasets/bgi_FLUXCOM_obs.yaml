@@ -1,0 +1,92 @@
+# bgi_FLUXCOM_obs, read by extractors/bgi_FLUXCOM.py
+extractor: bgi_FLUXCOM
+var_suffix: ''
+base_info:
+  variableUnit: ''
+  bounds: []
+  sourceVariableUnit: ''
+  sourceDataProductName: FLUXNET
+  QC: QC
+  RANDUNC: RANDUNC
+  publication: https://fluxnet.fluxdata.org; DOI:10.1071/BT07151, DOI:10.1175/1520-0477(2001)082<2415:FANTTS>2.3.CO;2
+  data_path: ''
+  description: Eddy covariance measurements of water, energy, and carbon fluxes
+sel_variables: all
+variables:
+  CO2:
+    variableUnit: ppm
+    bounds: [100, 1000]
+    sourceVariableName: CO2
+    sourceVariableUnit: umolCO2 mol-1
+    nameShort: CO2_F_MDS
+    nameLong: CO2 mole fraction
+    QC: QC
+    skipUnitcheck: true
+    freqs: [hourly]
+  GPP_DT:
+    partitioning: DT
+    variableUnit: gC m-2
+    bounds: [-10, 100]
+    sourceVariableName: GPP
+    sourceVariableUnit: umolCO2 m-2 s-1
+    nameShort: GPP
+    nameLong: gross primary productivity - from day time partitioning method [NEE_VUT_USTAR50]
+    isCarbon: true
+    skipUnitcheck: true
+  GPP_NT:
+    partitioning: NT
+    variableUnit: gC m-2
+    bounds: [-10, 100]
+    sourceVariableName: GPP
+    sourceVariableUnit: umolCO2 m-2 s-1
+    nameShort: GPP
+    nameLong: gross primary productivity - from night time partitioning method [NEE_VUT_USTAR50]
+    isCarbon: true
+    skipUnitcheck: true
+  H:
+    variableUnit: MJ m-2
+    bounds: [-50, 50]
+    sourceVariableName: H
+    sourceVariableUnit: W m-2
+    nameShort: H
+    nameLong: sensible heatflux
+    isEnergy: true
+    skipUnitcheck: true
+  LE:
+    variableUnit: MJ m-2
+    bounds: [-50, 50]
+    sourceVariableName: LE
+    sourceVariableUnit: W m-2
+    nameShort: LE
+    nameLong: latent heatflux
+    isEnergy: true
+    skipUnitcheck: true
+  NEE:
+    variableUnit: gC m-2
+    bounds: [-100, 100]
+    sourceVariableName: NEE
+    sourceVariableUnit: umolCO2 m-2 s-1
+    nameShort: NEE
+    nameLong: Net Ecosystem Exchange [Variable Ustar Threshold (VUT)50 percentile]
+    isCarbon: true
+    skipUnitcheck: true
+  RECO_NT:
+    partitioning: NT
+    variableUnit: gC m-2
+    bounds: [0, 100]
+    sourceVariableName: RECO
+    sourceVariableUnit: umolCO2 m-2 s-1
+    nameShort: RECO_NT
+    nameLong: Daily Ecosystem Respiration from Nighttime partitioning method [NEE_VUT_USTAR50]
+    isCarbon: true
+    skipUnitcheck: true
+  RECO_DT:
+    partitioning: DT
+    variableUnit: gC m-2
+    bounds: [0, 100]
+    sourceVariableName: RECO
+    sourceVariableUnit: umolCO2 m-2 s-1
+    nameShort: RECO_DT
+    nameLong: Daily Ecosystem Respiration from Daytime partitioning method [NEE_VUT_USTAR50]
+    isCarbon: true
+    skipUnitcheck: true

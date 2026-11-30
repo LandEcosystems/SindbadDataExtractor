@@ -1,0 +1,42 @@
+# nelson_tea, read by extractors/nelson_TEA.py
+extractor: nelson_TEA
+var_suffix: TEA
+base_info:
+  variableUnit: mm
+  bounds: [-25, 25]
+  sourceVariableUnit: mm
+  sourceDataProductName: TEA algorirm - Nelson2018
+  isWater: true
+  publication: DOI:10.1029/2018JG004727
+  data_path: ''
+  description: Derived from TEA partitioning method
+sel_variables: all except T_DT
+variables:
+  T_NT:
+    partitioning: NT
+    sourceVariableName: ET_T
+    nameShort: T_NT
+    nameLong: transpiration - from Nighttime GPP- quantile 75
+  E_NT:
+    partitioning: NT
+    sourceVariableName: ET_E
+    nameShort: E_NT
+    nameLong: soil evaporation - from Nighttime GPP- quantile 75
+    freqs: [daily]
+  ET:
+    partitioning: ''
+    sourceVariableName: ET
+    nameShort: ET
+    nameLong: evapotranspiration - from Nighttime GPP- quantile 75
+    freqs: [daily]
+  T_DT:
+    partitioning: DT
+    sourceVariableName: ET_T
+    nameShort: T_DT
+    nameLong: transpiration - from Daytime GPP- quantile 75
+    freqs: [hourly]
+  ET_POT:
+    partitioning: ''
+    sourceVariableName: ET_POT
+    nameShort: PotET
+    nameLong: potential evaporation

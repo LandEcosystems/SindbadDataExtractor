@@ -1,0 +1,60 @@
+# vf_modis, read by extractors/vegfrac_modis.py
+extractor: vegfrac_modis
+var_suffix: modis
+cache_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/modis_vcf_2010/site_means.csv
+fetch_missing: false
+n_workers: 4
+years: [2010]
+time_placement: constant
+insitu_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/insitu/FLUXNET_veg_frac.csv
+pft_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/insitu/PFT_consolidated.csv
+tree_pfts: [ENF, EBF, DBF, DNF, MF, SAV, WSA]
+work_dir: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/modis_vcf_2010
+base_info:
+  variableUnit: adimensional
+  bounds: [0, 1]
+  sourceVariableUnit: adimensional
+  sourceDataProductName: MODIS VCF MOD44B v061
+  publication: DOI:10.5067/MODIS/MOD44B.061
+  data_path: https://appeears.earthdatacloud.nasa.gov/api, MOD44B.061
+  component: ''
+  merge_insitu: false
+  description: Percentage averaged over 250 m grid cells with centres within 1 km great-circle distance of the site, divided by 100. Water grid cells count as non-vegetated. Sites north of 60 N with grid cells reported as 100 % non-vegetated are NaN, a MOD44B v061 artefact. Representative of 2010.
+sel_variables: all
+variables:
+  treeFrac:
+    sourceVariableName: Percent_Tree_Cover
+    nameShort: tree_fraction
+    nameLong: tree cover fraction from MODIS VCF MOD44B v061, mean within 1 km
+    component: tree
+  nontreeFrac:
+    sourceVariableName: Percent_NonTree_Vegetation
+    nameShort: non-tree vegetation_fraction
+    nameLong: non-tree vegetation cover fraction from MODIS VCF MOD44B v061, mean within 1 km
+    component: nontree
+  bareFrac:
+    sourceVariableName: Percent_NonVegetated
+    nameShort: bare_fraction
+    nameLong: bare cover fraction from MODIS VCF MOD44B v061, mean within 1 km
+    component: bare
+  vegFrac:
+    sourceVariableName: Percent_Tree_Cover+Percent_NonTree_Vegetation
+    nameShort: vegetation_fraction
+    nameLong: vegetation cover fraction from MODIS VCF MOD44B v061, mean within 1 km
+    component: veg
+  treeFrac_merged:
+    sourceVariableName: tree
+    nameShort: tree_fraction_modis_merged
+    nameLong: Tree fraction, in situ where available else MODIS VCF MOD44B v061
+    component: tree
+    merge_insitu: true
+    sourceDataProductName: FLUXNET_veg_frac.csv and MODIS VCF MOD44B v061
+    description: FLUXNET_veg_frac.csv frac_overstory for forest and savanna PFTs and 0 for other PFTs in the csv, otherwise the product tree fraction, capped at the merged vegetation fraction
+  vegFrac_merged:
+    sourceVariableName: veg
+    nameShort: vegetation_fraction_modis_merged
+    nameLong: Vegetation fraction, in situ where available else MODIS VCF MOD44B v061
+    component: veg
+    merge_insitu: true
+    sourceDataProductName: FLUXNET_veg_frac.csv and MODIS VCF MOD44B v061
+    description: FLUXNET_veg_frac.csv as 1 - frac_soil, or overstory + understory without soil, averaged over rows of a site, otherwise the product vegetation fraction

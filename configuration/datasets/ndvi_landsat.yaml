@@ -1,0 +1,31 @@
+# ndvi_landsat, read by extractors/ndvi_landsat.py
+extractor: ndvi_landsat
+var_suffix: Landsat
+cache_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/landsat_ndvi
+n_workers: 8
+first: '1982-01-01'
+last: '2030-12-31'
+max_cloud: 80
+tiers: [T1]
+min_clear: 0.5
+base_info:
+  variableUnit: adimensional
+  bounds: [-1, 1]
+  sourceVariableUnit: adimensional
+  sourceDataProductName: Landsat Collection 2 Level-2
+  publication: https://www.usgs.gov/landsat-missions/landsat-collection-2-level-2-science-products
+  data_path: https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2
+  description: NDVI of Landsat 4 to 9 Collection 2 Level-2 surface reflectance, mean of the clear 30 m grid cells with centres within 1 km great-circle distance of the site, on the days of scenes with at least min_clear of them clear. TM, ETM+ and OLI are not harmonised.
+sel_variables: all
+variables:
+  NDVI:
+    sourceVariableName: NDVI
+    nameShort: NDVI
+    nameLong: normalized difference vegetation index, Landsat 30 m
+  NDVI_QC:
+    sourceVariableName: NDVI_QC
+    variableUnit: adimensional
+    sourceVariableUnit: adimensional
+    bounds: [0, 1]
+    nameShort: NDVI_QC
+    nameLong: clear fraction of the 30 m grid cells within 1 km on the days of the scenes

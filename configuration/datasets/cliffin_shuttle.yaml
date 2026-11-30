@@ -1,0 +1,10 @@
+# cliffin_shuttle, read by extractors/fluxnet_shuttle.py
+extends: bgi_FLUXCOM
+extractor: fluxnet_shuttle
+cache_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/fluxnet_shuttle/index_fluxnet_shuttle.csv
+nee_variant: USTAR50
+n_workers: 10
+base_info:
+  sourceDataProductName: FLUXNET-Shuttle
+  publication: FLUXNET Shuttle, https://github.com/fluxnet/shuttle; ONEFlux, Pastorello et al. 2020, DOI:10.1038/s41597-020-0534-3; per site DOI and citation in the product_id and citation attributes
+  description: ONEFlux v1.3 eddy tower meteorology and energy fluxes of the FLUXNET Shuttle, as the CLIFF input of cliffin_fluxcom.json

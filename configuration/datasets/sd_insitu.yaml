@@ -1,0 +1,18 @@
+# sd_insitu, read by extractors/insitu_csv.py
+extractor: insitu_csv
+var_suffix: insitu
+base_info:
+  variableUnit: m
+  bounds: [0, 100]
+  sourceVariableUnit: m
+  sourceDataProductName: soilDepth_Shan2026_consolidated.csv
+  publication: ''
+  data_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/insitu/soilDepth_Shan2026_consolidated.csv
+  description: in-situ depth to bedrock of the PI soil depth compilation of Shan 2026, constant over time
+sel_variables: all
+variables:
+  soilDepth:
+    sourceVariableName: soilDepth
+    nameShort: soil_depth_insitu
+    nameLong: Depth to bedrock from site PI information
+    data_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/insitu/soilDepth_Shan2026_consolidated.csv

@@ -1,0 +1,26 @@
+# bgi_FLUXCOM_surface, read by extractors/surface_FLUXCOM.py
+extractor: surface_FLUXCOM
+var_suffix: FLUXNET
+base_info:
+  variableUnit: '%'
+  bounds: []
+  sourceVariableUnit: ''
+  sourceDataProductName: FLUXNET
+  publication: https://fluxnet.fluxdata.org; DOI:10.1071/BT07151, DOI:10.1175/1520-0477(2001)082<2415:FANTTS>2.3.CO;2
+  data_path: ''
+  description: Surface state measurements around eddy towers.
+sel_variables: all
+variables:
+  SWC:
+    sourceVariableName: SWC
+    bounds: [0, 100]
+    sourceVariableUnit: '%'
+    nameShort: SWC
+    nameLong: 'soil water content - depth=1: shallow layer, depth=2:deep layer'
+  TS:
+    variableUnit: deg C
+    bounds: [-80, 60]
+    sourceVariableName: TS
+    sourceVariableUnit: deg C
+    nameShort: TS
+    nameLong: 'soil temperature - depth=1: shallow layer, depth=2:deep layer'

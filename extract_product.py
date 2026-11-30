@@ -9,8 +9,9 @@ usage:
     python extract_product.py <product> <daily|hourly> [--catalog file] [--sites A,B]
                             [--workers n] [--force] [--path-map OLD=NEW ...]
 
-The configuration of the dataset comes from the main json of the base config of the
-product, daily, hourly or cliff, with only that dataset selected. The products of
+The configuration of the dataset comes from the settings of the catalog for the
+base of the product, daily, hourly or cliff, and from its file in
+configuration/datasets, with only that dataset selected. The products of
 the fluxcom site cube take the cube and FLUXNET_version of their catalog entry and
 need the fluxcom package; all others run without it.
 
@@ -33,7 +34,7 @@ overwrite, kept or off.
 
 Each file is written with zlib compression under a temporary name and renamed when
 complete. The attributes of the extractor are kept. Every variable gets
-stage_product, and data_path where the dataset json or the fluxcom cube gives one,
+stage_product, and data_path where the dataset or the fluxcom cube gives one,
 which the cube then keeps as the source path. The file gets stage_product,
 stage_hash, staged_utc and stage_git, and source_latitude and source_longitude when
 the source has coordinates of its own. The manifest records the status of every site,
@@ -92,15 +93,13 @@ def decide(setting, site, old, have, h, retry):
 
 def build_config(cat, name, entry, freq):
     """Run configuration with only the dataset of the product selected."""
-    base = pl.base_config(cat, entry, freq)
+    settings = pl.run_settings(cat, entry.get("base") or freq)
     dataset = entry["dataset"]
     overrides = {"sel_datasets": [dataset], "sel_gapfills": "none",
-                 "resample_output": [], "diagnostic_plots": False,
-                 "config_dir_path": base["config_dir"],
-                 "ancillary_config_dir_path": base["ancillary_dir"]}
+                 "resample_output": [], "diagnostic_plots": False}
     run_dir = os.path.join(cat["store"], "_runs", name)
     config = set_conf.get_exp_configuration(
-        base["main"], fn_version=entry.get("FLUXNET_version") or "store",
+        settings, fn_version=entry.get("FLUXNET_version") or "store",
         temporal_resolution=freq, output_dir_path=run_dir, run_name="stage",
         overrides=overrides)
     config["fluxcom_cube_path"] = entry.get("cube", "")
@@ -258,11 +257,11 @@ def main():
     p.add_argument("--sites", default="",
                    help="comma separated sites, extracted instead of all of the product")
     p.add_argument("--workers", type=int, default=0,
-                   help="parallel sites, by default njobs_parallel of the main json")
+                   help="parallel sites, by default njobs_parallel of the settings")
     p.add_argument("--force", action="store_true",
                    help="extract every site, as the setting overwrite")
     p.add_argument("--path-map", action="append", default=[],
-                   help="OLD=NEW, moves paths of the catalog and the dataset jsons")
+                   help="OLD=NEW, moves paths of the catalog and the datasets")
     args = p.parse_args()
 
     path_map = dict(a.split("=", 1) for a in args.path_map)

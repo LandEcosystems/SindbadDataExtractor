@@ -1,0 +1,23 @@
+# agb, read by extractors/agb.py
+extractor: agb
+var_suffix: ''
+base_info:
+  variableUnit: ''
+  bounds: [0, 30000]
+  sourceVariableUnit: ''
+  sourceDataProductName: agb_De2026_consolidated.csv
+  publication: ''
+  data_path: ''
+  description: in-situ aboveground biomass from FLUXNET BADM and site PIs, consolidated in agb_De2026_consolidated.csv
+sel_variables: all
+variables:
+  agb_insitu:
+    variableUnit: gC m-2
+    bounds: [0, 30000]
+    sourceVariableName: AG_BIOMASS_TT_insitu
+    sourceVariableUnit: gC m-2
+    nameShort: AG_BIOMASS_TT_insitu
+    nameLong: Above-ground biomass from in-situ measurements
+    sourceDataProductName: agb_De2026_consolidated.csv
+    publication: https://fluxnet.org/badm-data-product/
+    data_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/insitu/agb_De2026_consolidated.csv

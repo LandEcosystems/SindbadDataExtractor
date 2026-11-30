@@ -5,7 +5,7 @@ Compare the ERA5 forcing of the CLIFF gap filling in the prefetch cache with the
 ERA5 pixel files of the Julia extractor that the MATLAB CLIFF runs of 2021 read.
 
 The new side is the cache of the cliff_forcing dataset of --forcing-json, by default
-configuration/ancillary/cliff_forcing_era5.json, written by prefetch.py through
+configuration/datasets/cliff_forcing_era5.yaml, written by prefetch.py through
 extractors/cliff_forcing.py:
     <cache_path>/<var>/<site>/<var>_Z_BIG_1950_2025_pix_ALL_of_3.nc
 On the cluster cache_path is
@@ -57,8 +57,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 SDX_ROOT = "/Net/Groups/BGI/work_3/sindbad/site_cubes"
 DEFAULTS = {
-    "forcing_json": os.path.join(REPO, "configuration", "ancillary",
-                                 "cliff_forcing_era5.json"),
+    "forcing_json": os.path.join(REPO, "configuration", "datasets",
+                                 "cliff_forcing_era5.yaml"),
     "julia_root": "/Net/Groups/BGI/work_3/cliff/data",
     "collections": "fluxnetBGI2021.BRK15.HR,fluxnetBGI2021.LTL07.HR",
     "registry": os.path.join(SDX_ROOT, "ancillary_data", "insitu",
@@ -218,8 +218,9 @@ def main(argv=None):
                    default=int(os.environ.get("SLURM_CPUS_PER_TASK", "4")))
     p.add_argument("--out", required=True, help="csv to write")
     args = p.parse_args(argv)
+    import yaml
     with open(args.forcing_json) as f:
-        info = json.load(f)
+        info = yaml.safe_load(f)
     todo = jobs(args, info)
     print(f"{len(todo)} files of {args.collections} against {info['cache_path']}",
           flush=True)

@@ -35,7 +35,6 @@ new site. The zarr stores are left out, since they combine all sites of a cube.
 """
 import argparse
 import csv
-import json
 import os
 import subprocess
 import sys
@@ -43,7 +42,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import utils.pipeline as pl  # noqa: E402
 import utils.sites as sites_reg  # noqa: E402
-from utils.setup_config import fill_version, get_inp_config  # noqa: E402
+from utils.setup_config import dataset_keys, load_dataset  # noqa: E402
 
 REPO = pl.REPO
 
@@ -60,8 +59,7 @@ def read_sites(arg):
 
 def cube_flag(cube, collection, freq):
     """Registry flag of the sites of a cube."""
-    rec = get_inp_config(pl.recipe_path(cube, freq))
-    return fill_version(rec.get("registry", {}), collection).get("flag", "all")
+    return cube["flag"].format(collection=collection)
 
 
 def with_flag(sites, flag, reg):
@@ -98,12 +96,8 @@ def products_of(cat, reg, job):
     """Store products a cube reads, with their entries and the sites they cover."""
     run, coll, freq, cube, sites = job
     out = []
-    for name in pl.recipe_products(cube, coll, freq):
-        if name not in cat["products"]:
-            continue
+    for name in pl.cube_products(cat, cube, coll, freq):
         entry = pl.product(cat, name)
-        if freq not in entry["freqs"]:
-            continue
         here = with_flag(sites, entry.get("sites", "all"), reg)
         if here:
             out.append((name, entry, here))
@@ -113,22 +107,13 @@ def products_of(cat, reg, job):
 def forcing_dataset(cat, entry, freq):
     """
     Prefetch dataset of the CLIFF forcing of a PyCLIFF product, the cliff_forcing
-    json whose cache_path is the pix_dir of the product, with that json's main json.
+    dataset whose cache_path is the pix_dir of the product.
     """
-    with open(pl.dataset_json(cat, entry, freq)) as f:
-        pix_dir = pl.map_paths(json.load(f), cat["path_map"]).get("pix_dir")
-    base = pl.base_config(cat, entry, freq)
-    with open(base["main"]) as f:
-        names = json.load(f)["dataset"]
-    from utils.shared_utils import dataset_json_path
-    for key, fname in names.items():
-        path = dataset_json_path(base["config_dir"], fname, base["ancillary_dir"])
-        if not os.path.exists(path):
-            continue
-        with open(path) as f:
-            info = pl.map_paths(json.load(f), cat["path_map"])
+    pix_dir = pl.dataset_info(cat, entry, freq).get("pix_dir")
+    for key in dataset_keys():
+        info = pl.map_paths(load_dataset(key, freq), cat["path_map"])
         if info.get("extractor") == "cliff_forcing" and info.get("cache_path") == pix_dir:
-            return key, info, base["main"]
+            return key, info
     return None
 
 
@@ -186,7 +171,7 @@ def main():
                 found = forcing_dataset(cat, entry, job[2])
                 if found:
                     forcings[found[0]] = found
-    for key, info, main_json in forcings.values():
+    for key, info in forcings.values():
         from extractors.cliff_forcing import is_missing, variables
         todo = [s for s in sites if any(
             is_missing(info, v, s, reg.loc[s, "latitude"], reg.loc[s, "longitude"])
@@ -207,8 +192,8 @@ def main():
                 w.writerow(["site", "latitude", "longitude"])
                 for s in todo:
                     w.writerow([s, reg.loc[s, "latitude"], reg.loc[s, "longitude"]])
-        if run([py["prefetch"], "prefetch.py", main_json, key, "--sites-csv", site_csv,
-                "--workers", workers], a.dry_run):
+        if run([py["prefetch"], "prefetch.py", key, "--sites-csv", site_csv,
+                "--catalog", a.catalog, "--workers", workers], a.dry_run):
             failed.append(f"prefetch {key}")
 
     # 2-4. store products and cubes, the cliffin cubes first
@@ -228,8 +213,8 @@ def main():
             env = dict(os.environ, PYCLIFF_JOBS=str(max(1, int(workers) // len(todo))))
             if run(cmd + (["--force"] if a.force else []), a.dry_run, env):
                 failed.append(f"extract {name} {freq}")
-        cmd = [py["main"], "run_extraction.py", pl.recipe_path(cube, freq), coll, freq,
-               cat["cubes_dir"], cat["fluxcom_cube"], r, ",".join(job_sites)]
+        cmd = [py["main"], "run_extraction.py", f"{r}.{coll}.{pl.TAG[freq]}",
+               ",".join(job_sites), "--catalog", a.catalog]
         if run(cmd, a.dry_run):
             failed.append(f"cube {r}.{coll}.{freq}")
 

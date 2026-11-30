@@ -23,6 +23,10 @@
 # of the catalog runs PyCLIFF per site on the hourly CLIFF input of the source, so
 # its extract job waits for the cliffin cube of the source and for the forcing.
 #
+# The datasets are the files of configuration/datasets, and the cubes are the
+# entries of cubes in the catalog. The entry of a cube is a parameter of its job, so
+# editing it reruns that job.
+#
 # What an extract job does with the sites it already holds is set per product,
 # frequency and site in the stores section of the catalog. The setting of a product
 # is a parameter of its job, so editing it reruns only that job. A product set to
@@ -89,11 +93,10 @@ def is_on(product, freq):
 
 def caches(entry, freq):
     """
-    Prefetch caches of a product from its dataset json after the path_map: its own,
-    and for CLIFF the forcing in pix_dir.
+    Prefetch caches of a product from its dataset after the path_map: its own, and
+    for CLIFF the forcing in pix_dir.
     """
-    with open(pl.dataset_json(CAT, entry, freq)) as f:
-        info = pl.map_paths(json.load(f), CAT["path_map"])
+    info = pl.dataset_info(CAT, entry, freq)
     return [info[k] for k in ("cache_path", "pix_dir") if info.get(k)]
 
 
@@ -113,7 +116,7 @@ def extract_inputs(wc):
     entry = pl.product(CAT, wc.product)
     ins = [REGISTRY_DONE]
     if entry.get("mode") != "legacy":
-        ins.append(pl.dataset_json(CAT, entry, wc.freq))
+        ins += pl.dataset_files(entry)
         ins += pl.code_files(CAT, entry, wc.freq)
     ins += [ancient(c) for c in caches(entry, wc.freq)]
     if entry.get("mode") == "pycliff":
@@ -123,22 +126,20 @@ def extract_inputs(wc):
     return ins
 
 
+def cube_config(job):
+    run, coll, freq, cube = JOBS[job]
+    return pl.cube_config(CAT, cube, coll, freq)
+
+
 def assemble_inputs(wc):
     run, coll, freq, cube = JOBS[wc.job]
-    return [REGISTRY_DONE, pl.recipe_path(cube, freq)] + \
-        [extracted(p, freq) for p in pl.recipe_products(cube, coll, freq)
+    return [REGISTRY_DONE] + \
+        [extracted(p, freq) for p in pl.cube_products(CAT, cube, coll, freq)
          if is_on(p, freq)]
 
 
-def assemble_args(wc):
-    run, coll, freq, cube = JOBS[wc.job]
-    return f"{pl.recipe_path(cube, freq)} {coll} {freq} {CUBES} {CAT['fluxcom_cube']} {run}"
-
-
 def assemble_threads(wc):
-    run, coll, freq, cube = JOBS[wc.job]
-    from utils.setup_config import get_inp_config
-    return cap(int(get_inp_config(pl.recipe_path(cube, freq)).get("njobs_parallel", 1)))
+    return cap(int(cube_config(wc.job).get("njobs_parallel", 1)))
 
 
 wildcard_constraints:
@@ -258,10 +259,11 @@ rule assemble:
         cpus=lambda wc, threads: threads,
     params:
         py=PY["main"],
-        args=assemble_args,
+        # not used by the command: a changed entry of the cube reruns the job
+        cube=lambda wc: json.dumps(cube_config(wc.job), sort_keys=True),
     shell:
-        "{params.py} {workflow.basedir}/run_extraction.py {params.args} > {log} 2>&1 "
-        "&& date > {output}"
+        "{params.py} {workflow.basedir}/run_extraction.py {wildcards.job} "
+        "--catalog {CATALOG} > {log} 2>&1 && date > {output}"
 
 
 rule zarr:

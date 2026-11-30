@@ -194,7 +194,7 @@ Datasets that `prefetch_all.sh` leaves out:
 - `vf_modis` uses an asynchronous AppEEARS request, so it runs by hand in three
   steps:
   ```bash
-  P="$SC/tools/env/bin/python prefetch.py configuration/sindbad/sindbad_extraction_main.json vf_modis --sites-csv $SC/ancillary_data/insitu/sites_consolidated.csv --all-sites"
+  P="$SC/tools/env/bin/python prefetch.py vf_modis"
   $P --step submit     # send the request
   $P --step status     # repeat until every task is done
   $P --step process    # read the result into the cache
@@ -276,8 +276,8 @@ The [Snakefile](Snakefile) and the catalog,
 - What happens to the sites a product already holds is set in the `stores` section
   of the catalog, per product, frequency and site, as described below.
 
-**4b. Assemble the CLIFF input cubes.** `assemble` runs `run_extraction.py` with
-the recipes `configuration/cubes/cliffin_*_hourly.json`. It writes
+**4b. Assemble the CLIFF input cubes.** `assemble` runs `run_extraction.py` for the
+cubes with `run: cliffin` in `cubes` of the catalog. It writes
 `$SC/output/cliffin.<source>.HR/`, the hourly tower meteorology that PyCLIFF fills
 gaps in. LaThuile2007 needs no cliffin cube, since PyCLIFF reads its legacy files
 directly.
@@ -293,10 +293,12 @@ directly.
   tower data. For a day, the QC is the fraction of good hours. The default is 0.85,
   and 0.75 for CRUJRA.
 
-**4d. Assemble the cubes.** `assemble` runs `run_extraction.py` with the recipes
-`configuration/cubes/{Shuttle,LaThuile2007,v07}_{daily,hourly}.json`.
-- A recipe lists the store products that make up the cube. The job reads them for
-  every site of the source and writes `$SC/output/sindbad.<source>.<DD|HR>/`.
+**4d. Assemble the cubes.** `assemble` runs `run_extraction.py` for the cubes with
+`run: sindbad` in `cubes` of the catalog.
+- The entry of a cube lists the store products that make it up, by name or by a
+  group of `groups`. The job reads them for every site of the source and writes
+  `$SC/output/sindbad.<source>.<DD|HR>/`. A product not extracted at a frequency is
+  left out of the cube of that frequency.
 - It always rebuilds every site of the cube, then writes the marker `assembled.txt`.
 
 **4e. Combine into zarr.** `zarr` runs [combine_sites_zarr.py](combine_sites_zarr.py)
@@ -363,14 +365,14 @@ the setting of each product.
 Snakemake also reruns a job when one of its inputs is newer than its marker, or when
 its rule changed. The stage hash covers:
 - the site's registry row and the dates;
-- the dataset json and the extractor code;
+- the dataset file and the extractor code;
 - for the Shuttle, C2F, Landsat and PyCLIFF products, the size and time of the
   files the extractor reads for the site.
 
 | Change | What reruns by itself | What to do |
 |---|---|---|
-| Extractor code or dataset json | the extract jobs of the product, only for the sites whose hash changed, then the cubes that use it | nothing |
-| Cube recipe | that cube and its zarr store | nothing |
+| Extractor code or dataset file | the extract jobs of the product, only for the sites whose hash changed, then the cubes that use it | nothing |
+| Entry of a cube in `cubes`, or a group it uses | that cube and its zarr store | nothing |
 | `all_sites_multi_with_ru_flux_and_oneflux.csv`, a site list, a new csv in `site_lists/`, the PFT fallback or overrides, the coordinate overrides | the registry, then every extract job, only for the sites whose registry row changed, then every cube | nothing |
 | A new Shuttle listing | nothing, since Snakemake does not track the listing | `./run_workflow.sh --forcerun registry` |
 | New data in the Shuttle, C2F or Landsat cache | nothing, since the caches are inputs marked `ancient` | `./pipeline_check.sh store --hash`, then the `--forcerun` command it prints |
@@ -467,18 +469,17 @@ More Landsat scenes work the same way. Prefetch them, then use
    `prefetch(sites, lats, lons, info, ...)`, which fills the cache at the json's
    `cache_path`, and `source_files(info, site, freq)`, so that new cache data
    changes the hash.
-2. Write its dataset json in `configuration/ancillary/`, with the extractor, the
-   source path or `cache_path`, and the variables. Then add the name of the dataset
-   to the `dataset` block of `configuration/sindbad/sindbad_extraction_main.json` and
-   `configuration/hourly/hourly_extraction_main.json`.
+2. Write its dataset as `configuration/datasets/<name>.yaml`, with the extractor,
+   the source path or `cache_path`, and the variables. The comments of
+   `configuration/datasets/_defaults.yaml` describe the file.
 3. Add the product to `products` of `configuration/pipeline.yaml`, for example
    `name: {mode: prefetch, sites: all, freqs: [daily, hourly], env: main}`, and
    its line to `stores`, such as `name: update`.
-4. Add it to `sel_datasets` of the cube recipes in `configuration/cubes/` that should
-   hold it.
+4. Add it to `products` of the cubes in `cubes` of the catalog that should hold it,
+   or to `site_products` of `groups` for every cube.
 5. For a prefetched product, add a line to `prefetch_all.sh` and prefetch it.
 6. Run the workflow. It extracts the product for all sites and rebuilds the cubes
-   of the recipes that changed.
+   whose entries changed.
 
 ### A new eddy covariance source
 
@@ -488,21 +489,14 @@ More Landsat scenes work the same way. Prefetch them, then use
    - For coordinates and PFT, the new source ranks after all others. Add
      `in_<NAME>` to `SOURCE_PRIORITY` in `consolidate_sites.py` to change that.
 2. Write its readers for the tower fluxes and meteorology as in "A new product",
-   step 1. Give them dataset jsons in `configuration/sindbad/` and
-   `configuration/hourly/`, plus one in `configuration/cliff/` for the hourly CLIFF
-   input.
-3. Add its products to `products` of `pipeline.yaml` with
-   `"sites": "in_<NAME>"`.
-4. Copy `configuration/cubes/Shuttle_{daily,hourly}.json` to
-   `<NAME>_{daily,hourly}.json`. In the copy, set:
-   - `FLUXNET_version` to `<NAME>`;
-   - the `registry` flag to `in_<NAME>`;
-   - the tower products in `sel_datasets`.
-
-   Add an entry for the cube to `cubes` of `pipeline.yaml`.
+   step 1. Give them datasets in `configuration/datasets/`, plus one for the hourly
+   CLIFF input. A dataset whose variables are those of another one, such as
+   `shuttle_obs.yaml`, extends it.
+3. Add its products to `products` of `pipeline.yaml` with `sites: in_<NAME>`.
+4. Copy the Shuttle entry of `cubes` of `pipeline.yaml`, and set `collections` to
+   `[<NAME>]`, `flag` to `in_<NAME>` and its tower products in `products`.
 5. For CLIFF gap filling, make its hourly CLIFF input in one of two ways:
-   - a cliffin recipe as `cliffin_Shuttle_hourly.json`, with an entry with
-     `"run": "cliffin"` in `cubes`;
+   - a cube entry with `run: cliffin` and `base: cliff`, as for the Shuttle;
    - files of its own.
 
    Then add the source to `pycliff.sources` of `pipeline.yaml` with its flag and
@@ -513,13 +507,12 @@ More Landsat scenes work the same way. Prefetch them, then use
 
 ### A new forcing for CLIFF
 
-1. Add a `cliff_forcing` dataset json that writes the forcing in the layout of
-   `prefetch/cliff_forcing/ERA5.e1/`. Add a `pycliff_<forcing>.json` like
-   `pycliff_era5.json` in `configuration/sindbad/` and `configuration/hourly/`, and
-   a source json in PyCLIFF.
+1. Add a `cliff_forcing` dataset that writes the forcing in the layout of
+   `prefetch/cliff_forcing/ERA5.e1/`. Add a `pycliff_<forcing>.yaml` like
+   `pycliff_era5.yaml` in `configuration/datasets/`, and a source json in PyCLIFF.
 2. Add the dataset to `pycliff.datasets` of `pipeline.yaml`, and to
    `pycliff.freqs` when it is coarser than hourly.
-3. Add it to `sel_datasets` and `store.products` of the cube recipes, as
+3. Add `pycliff_<forcing>.{collection}` to `site_products` of `groups`, as
    `pycliff_crujra` is there.
 4. Add a line to `prefetch_all.sh`, prefetch it, and run the workflow.
 
@@ -527,8 +520,8 @@ More Landsat scenes work the same way. Prefetch them, then use
 
 1. Run `git -C $SC/tools/<repo> pull`. The environment runs the new code without
    reinstalling.
-2. `./run_workflow.sh -n` shows what the change reruns. Changed extractors, dataset
-   jsons and recipes rerun by themselves.
+2. `./run_workflow.sh -n` shows what the change reruns. Changed extractors, datasets
+   and cube entries rerun by themselves.
 3. A new PyCLIFF is not tracked. To fit the sites again, remove their markers below
    `$SC/input/pycliff/sindbad_inputs/<source>.<DD|HR>/<forcing>/<site>.txt`, run
    `extract_product.py pycliff_era5.<source> <freq> --force`, and then
@@ -537,9 +530,11 @@ More Landsat scenes work the same way. Prefetch them, then use
 ## Products
 
 [configuration/pipeline.yaml](configuration/pipeline.yaml) lists every product, with
-the sites it covers and its resolutions. The dataset jsons in `configuration/sindbad`,
-`configuration/hourly`, `configuration/cliff` and `configuration/ancillary` give the
-source paths and variables. The extractors are in [extractors/](extractors/).
+the sites it covers and its resolutions. The datasets in
+[configuration/datasets/](configuration/datasets/), one file per dataset for both
+resolutions, give the source paths and variables, and the `settings` section of the
+catalog the dates and other settings of every run. The extractors are in
+[extractors/](extractors/).
 
 | Group | Products | Sites |
 |---|---|---|

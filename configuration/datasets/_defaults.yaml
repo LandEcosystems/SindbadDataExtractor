@@ -1,0 +1,34 @@
+# The datasets of the pipeline, one file per dataset key. The products of the
+# catalog configuration/pipeline.yaml name their dataset, and a cube reads the
+# datasets of its products. utils/setup_config.py load_dataset reads a file:
+#
+#   extends: <key>    the file holds only the changes to the dataset <key>
+#   daily:, hourly:   keys that apply at that frequency only, merged over the rest
+#   variables:        the variables, each over base_info; a variable with
+#                     freqs: [daily] exists at that frequency only, and its own
+#                     daily: or hourly: block applies at that frequency only
+#   base_info:        the values every variable takes unless it sets its own;
+#                     the keys missing there take the defaults below
+#
+# Day statistics such as DayMin: true add a variable at daily resolution only and
+# are ignored at hourly resolution.
+base_info:
+  DayMax: false
+  DayMin: false
+  DaySum: false
+  DayTime: false
+  QC: ''
+  RANDUNC: ''
+  isCarbon: false
+  isCategorical: false
+  isEnergy: false
+  isWater: false
+  nameLong: ''
+  nameShort: ''
+  partitioning: ''
+  skipUnitcheck: false
+  source2sindbadUnit: 1
+  sourceVariableName: ''
+  spaceTimeType: normal
+  wDayMean: false
+  weightVar: ''

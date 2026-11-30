@@ -261,13 +261,6 @@ def get_variable_info(_config):
     return variables_all, _config_out
 
 
-def get_extractor_configuration(conf_file):
-    with open(conf_file, 'r') as config_file:
-        extractor_rf = config_file.read()
-    extractor_conf = json.loads(extractor_rf)
-    return extractor_conf
-
-
 def check_units_consistency(full_info):
     with open(
             os.path.join(full_info['output_dir_path']['info_config'],
@@ -394,44 +387,113 @@ def fill_version(block, version):
     return block
 
 
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# one file per dataset key, see the comments of _defaults.yaml there
+DATASETS = os.path.join(REPO, "configuration", "datasets")
+FREQS = ("daily", "hourly")
+
+
+def dataset_keys(datasets_dir=DATASETS):
+    """The dataset keys, the names of the files of datasets_dir."""
+    return sorted(f[:-5] for f in os.listdir(datasets_dir)
+                  if f.endswith(".yaml") and not f.startswith("_"))
+
+
+def _read_yaml(path):
+    import yaml
+    with open(path) as f:
+        return yaml.safe_load(f) or {}
+
+
+def dataset_files(key, datasets_dir=DATASETS):
+    """The file of the dataset key and the files it extends, in that order."""
+    path = os.path.join(datasets_dir, f"{key}.yaml")
+    if not os.path.exists(path):
+        raise KeyError(f"no dataset {key}: {path} does not exist")
+    parent = _read_yaml(path).get("extends")
+    return [path] + (dataset_files(parent, datasets_dir) if parent else [])
+
+
+def _at_freq(info, freq):
+    """info with its daily: or hourly: blocks resolved for freq."""
+    info = copy.deepcopy(info)
+    blocks = {f: info.pop(f) for f in FREQS if f in info}
+    info = deep_update(info, blocks.get(freq) or {})
+    if not isinstance(info.get("variables"), dict):
+        return info
+    variables = {}
+    for name, var in info["variables"].items():
+        var = dict(var)
+        freqs = var.pop("freqs", None)
+        own = {f: var.pop(f) for f in FREQS if f in var}
+        if freqs is not None and freq not in freqs:
+            continue
+        variables[name] = deep_update(var, own.get(freq) or {})
+    info["variables"] = variables
+    return info
+
+
+def _resolve(key, freq, datasets_dir):
+    info = _read_yaml(os.path.join(datasets_dir, f"{key}.yaml"))
+    parent = info.pop("extends", None)
+    info = _at_freq(info, freq)
+    if parent:
+        info = deep_update(_resolve(parent, freq, datasets_dir), info)
+    return info
+
+
+def load_dataset(key, freq, datasets_dir=DATASETS):
+    """
+    The dataset key at freq, daily or hourly, as its json was before the datasets
+    were combined: the file of key over the file it extends, with the blocks of
+    freq applied and the defaults of _defaults.yaml filled into base_info.
+    """
+    if not os.path.exists(os.path.join(datasets_dir, f"{key}.yaml")):
+        raise KeyError(f"no dataset {key} in {datasets_dir}")
+    info = _resolve(key, freq, datasets_dir)
+    if "base_info" in info:
+        defaults = _read_yaml(os.path.join(datasets_dir, "_defaults.yaml"))
+        info["base_info"] = {**defaults.get("base_info", {}), **info["base_info"]}
+    return info
+
+
 def get_inp_config(exp_config_path):
     """
-    The main json at exp_config_path. A json with an extends key holds only the
-    changes to the json it names, so that the cube recipes can share the main jsons.
-    The extends path and relative config folders are taken from the folder of the
-    json that holds them.
+    The settings of a run in the yaml or json file exp_config_path. A file with an
+    extends key holds only the changes to the file it names, relative to its own
+    folder.
     """
-    with open(exp_config_path, 'r') as config_file:
-        exp_config_rf = config_file.read()
-    exp_config = json.loads(exp_config_rf)
-    here = os.path.dirname(os.path.abspath(exp_config_path))
-    for key in ("config_dir_path", "ancillary_config_dir_path"):
-        path = exp_config.get(key, "")
-        if path and not os.path.isabs(path):
-            exp_config[key] = os.path.normpath(os.path.join(here, path))
+    exp_config = _read_yaml(exp_config_path)
     if "extends" in exp_config:
         base_path = exp_config.pop("extends")
         if not os.path.isabs(base_path):
+            here = os.path.dirname(os.path.abspath(exp_config_path))
             base_path = os.path.join(here, base_path)
         exp_config = deep_update(get_inp_config(base_path), exp_config)
     return exp_config
 
 
-def get_exp_configuration(exp_config_path,
+def get_exp_configuration(exp_config,
                           fn_version=None,
                           temporal_resolution=None,
                           output_dir_path=None,
                           run_name="fluxnetBGI",
-                          overrides=None):
+                          overrides=None,
+                          datasets_dir=DATASETS):
     """
-    The full configuration of a run from the main json at exp_config_path. overrides
-    replaces keys of the main json, such as sel_datasets for extracting one dataset, and
-    takes absolute paths. {FLUXNET_version} in the registry and store blocks is set
-    to the version of the run.
+    The full configuration of a run from the settings exp_config, a dict such as
+    utils/pipeline.py run_settings gives or the path of a json or yaml file of them.
+    overrides replaces keys of the settings, such as sel_datasets for extracting one
+    dataset. {FLUXNET_version} in the registry and store blocks is set to the version
+    of the run. Every dataset of datasets_dir is read at the resolution of the run,
+    and the selected ones are expanded into their variables.
     """
     # get input configuration
     print(fn_version, temporal_resolution, output_dir_path)
-    exp_config_r = get_inp_config(exp_config_path)
+    if isinstance(exp_config, dict):
+        exp_config_r = copy.deepcopy(exp_config)
+    else:
+        exp_config_r = get_inp_config(exp_config)
     if overrides:
         exp_config_r = deep_update(exp_config_r, overrides)
 
@@ -452,6 +514,9 @@ def get_exp_configuration(exp_config_path,
 
     # setup directory
     exp_config = setup_out_dir(exp_config)
+    keys = dataset_keys(datasets_dir)
+    exp_config['dataset'] = {k: load_dataset(k, exp_config['temporal_resolution'],
+                                             datasets_dir) for k in keys}
     exp_config['sel_datasets'] = get_selected_list(
         exp_config['sel_datasets'], list(exp_config['dataset'].keys()))
 
@@ -463,14 +528,6 @@ def get_exp_configuration(exp_config_path,
 
     ## check if the selected datasets have duplicates
     check_duplicate_datasets(exp_config['resample_output'], check_info="resample_output")
-
-    # get extractor information for each of the selected datasets
-    for extractor in exp_config['sel_datasets']:
-        json_path = shut.dataset_json_path(exp_config['config_dir_path'],
-                                           exp_config['dataset'][extractor],
-                                           exp_config.get('ancillary_config_dir_path', ''))
-        extractor_dict = get_extractor_configuration(json_path)
-        exp_config['dataset'][extractor] = extractor_dict
 
     # get variable information for each of the selected extractor
     variables, exp_config = get_variable_info(exp_config)

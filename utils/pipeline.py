@@ -7,15 +7,15 @@ store holds, which cubes are assembled from them, and in its stores section what
 run does with the sites each product already holds. extract_product.py and the
 Snakefile read it through load_catalog. A copy of the catalog may also be json.
 
-A product is one dataset of the main jsons extracted per site, with its mode, the
-registry flag of its sites, its temporal resolutions and its environment. The
-products of the FLUXCOM v0.07 releases are made from releases and release_datasets
-as <prefix>.<release>, for example bgi_FLUXCOM_obs.FLUXNET2015.
+A product is one dataset of configuration/datasets extracted per site, with its
+mode, the registry flag of its sites, its temporal resolutions and its environment.
+The products of the FLUXCOM v0.07 releases are made from releases and
+release_datasets as <prefix>.<release>, for example bgi_FLUXCOM_obs.FLUXNET2015.
 
-path_map replaces the start of every path of the catalog and of the dataset jsons,
+path_map replaces the start of every path of the catalog and of the datasets,
 for example to run on a local copy of the cluster folders:
-    "path_map": {"/Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data":
-                 "~/research/RnD/data/sindbad_ancillary_data"}
+    path_map: {/Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data:
+               ~/research/RnD/data/sindbad_ancillary_data}
 """
 import copy
 import fnmatch
@@ -107,7 +107,7 @@ def load_catalog(path=CATALOG, path_map=None):
 
 
 def product(cat, name):
-    """Catalog entry of a product, with its dataset and base config filled in."""
+    """Catalog entry of a product, with its dataset filled in."""
     if name not in cat["products"]:
         raise KeyError(f"{name} is not a product of the catalog")
     entry = copy.deepcopy(cat["products"][name])
@@ -115,27 +115,34 @@ def product(cat, name):
     return entry
 
 
-def base_config(cat, entry, freq):
-    """Main json, config folder and ancillary folder of a product at freq."""
-    base = cat["base_configs"][entry.get("base") or freq]
-    return {k: os.path.join(REPO, v) for k, v in base.items()}
+def run_settings(cat, base):
+    """
+    The settings of a run whose base is base, the block of that name of settings in
+    the catalog over its default block. The base of a product or cube is its
+    frequency unless it sets base.
+    """
+    from utils.setup_config import deep_update
+    settings = cat.get("settings", {})
+    return deep_update(settings.get("default") or {}, settings.get(base) or {})
 
 
 def product_dir(cat, name, freq):
     return os.path.join(cat["store"], name, freq)
 
 
-def dataset_json(cat, entry, freq):
+def dataset_files(entry):
     """
-    Path of the dataset json of a product at freq, as get_exp_configuration finds
-    it.
+    The files that make the dataset of a product: its file in configuration/datasets,
+    the files it extends and the defaults.
     """
-    from utils.shared_utils import dataset_json_path
-    base = base_config(cat, entry, freq)
-    with open(base["main"]) as f:
-        names = json.load(f)["dataset"]
-    return dataset_json_path(base["config_dir"], names[entry["dataset"]],
-                             base["ancillary_dir"])
+    from utils.setup_config import DATASETS, dataset_files as files
+    return files(entry["dataset"]) + [os.path.join(DATASETS, "_defaults.yaml")]
+
+
+def dataset_info(cat, entry, freq):
+    """The dataset of a product at freq, as it is read, with the path_map applied."""
+    from utils.setup_config import load_dataset
+    return map_paths(load_dataset(entry["dataset"], freq), cat["path_map"])
 
 
 def extractor_files(extractor):
@@ -145,8 +152,7 @@ def extractor_files(extractor):
 
 def code_files(cat, entry, freq):
     """Extractor modules a product runs, the code part of its stage hash."""
-    with open(dataset_json(cat, entry, freq)) as f:
-        extractor = json.load(f)["extractor"]
+    extractor = dataset_info(cat, entry, freq)["extractor"]
     return [os.path.join(REPO, p) for p in extractor_files(extractor)]
 
 
@@ -228,24 +234,68 @@ def store_setting(stores, name, freq):
     return out
 
 
-def recipe_path(cube, freq):
-    return os.path.join(REPO, cube["recipe"].format(freq=freq))
+TAG = {"daily": "DD", "hourly": "HR"}
 
 
-def recipe_products(cube, collection, freq):
-    """Store products that the recipe of a cube reads for one collection."""
-    from utils.setup_config import fill_version, get_inp_config, get_selected_list
-    rec = get_inp_config(recipe_path(cube, freq))
-    store = fill_version(rec.get("store", {}), collection)
-    sel = copy.deepcopy(rec["sel_datasets"])
-    datasets = get_selected_list(sel, list(rec["dataset"]))
-    return [store.get("products", {}).get(d, d) for d in datasets]
+def cube_products(cat, cube, collection, freq):
+    """
+    Store products that a cube reads for one collection at freq, in its order: its
+    products with each group replaced by its products and {collection} by the
+    collection, without those that are not extracted at freq.
+    """
+    out = []
+    for item in cube["products"]:
+        for name in cat.get("groups", {}).get(item, [item]):
+            name = name.format(collection=collection)
+            if name not in cat["products"]:
+                raise KeyError(f"{name} of a {cube['run']} cube is not a product")
+            if freq in cat["products"][name]["freqs"]:
+                out.append(name)
+    return out
+
+
+def cube_config(cat, cube, collection, freq):
+    """
+    Settings of the cube of a collection at freq, as run_extraction.py takes them:
+    the settings of its base with its own over them, its datasets in sel_datasets,
+    the store products they are read from and the registry flag of its sites.
+    """
+    from utils.setup_config import deep_update
+    config = deep_update(run_settings(cat, cube.get("base") or freq),
+                         cube.get("settings") or {})
+    products, datasets = {}, []
+    for name in cube_products(cat, cube, collection, freq):
+        dataset = product(cat, name)["dataset"]
+        if dataset in datasets:
+            raise ValueError(f"the {cube['run']} cube of {collection} reads dataset "
+                             f"{dataset} from two products")
+        datasets.append(dataset)
+        if name != dataset:
+            products[dataset] = name
+    config.update({
+        "FLUXNET_version": collection, "temporal_resolution": freq,
+        "sel_datasets": datasets,
+        "registry": {"path": cat["registry"],
+                     "flag": cube["flag"].format(collection=collection)},
+        "store": {"path": cat["store"], "products": products}})
+    if cube.get("strip_suffix"):
+        config["strip_suffix"] = cube["strip_suffix"]
+    return config
+
+
+def cube_job(cat, job):
+    """Run, collection, freq and cube spec of the cube <run>.<collection>.<DD|HR>."""
+    for run, coll, freq, cube in cube_jobs(cat):
+        if f"{run}.{coll}.{TAG[freq]}" == job:
+            return run, coll, freq, cube
+    raise KeyError(f"{job} is not a cube of the catalog")
 
 
 def cube_jobs(cat):
     """
-    Run, collection, freq and cube spec of every cube to assemble. collections
-    "releases" stands for all FLUXCOM v0.07 releases.
+    Run, collection, freq and cube spec of every cube to assemble, whose folder is
+    <run>.<collection>.<DD|HR>. collections "releases" stands for all FLUXCOM v0.07
+    releases.
     """
     jobs = []
     for cube in cat.get("cubes", []):

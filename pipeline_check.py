@@ -295,14 +295,12 @@ def check_cubes(cat):
     if reg is None:
         print("no registry yet, run step 1 first")
         return
-    from utils.setup_config import fill_version, get_inp_config
     cubes = cat["cubes_dir"]
     missing, stale = [], []
     print(f"{'cube':34s} {'sites':>5} {'files':>5}  assembled.txt     zarr")
     for run, coll, freq, cube in pl.cube_jobs(cat):
         job = f"{run}.{coll}.{TAG[freq]}"
-        rec = get_inp_config(pl.recipe_path(cube, freq))
-        flag = fill_version(rec.get("registry", {}), coll).get("flag", "all")
+        flag = cube["flag"].format(collection=coll)
         sites = flag_sites(flag, reg)
         if sites is None:
             print(f"{job:34s} registry has no flag {flag}")
@@ -312,7 +310,7 @@ def check_cubes(cat):
         marker = os.path.join(cubes, job, "assembled.txt")
         t_cube = mtime(marker)
         products = [os.path.join(pl.product_dir(cat, p, freq), "EXTRACTED")
-                    for p in pl.recipe_products(cube, coll, freq)]
+                    for p in pl.cube_products(cat, cube, coll, freq)]
         newer = [p for p in products if (mtime(p) or 0) > (t_cube or 0)]
         zarr = ""
         if cube.get("zarr"):

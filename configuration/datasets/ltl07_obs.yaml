@@ -1,0 +1,10 @@
+# ltl07_obs, read by extractors/sitefile_nc.py
+extends: bgi_FLUXCOM_obs
+extractor: sitefile_nc
+rename: {}
+base_info:
+  description: Eddy covariance measurements of water, energy, and carbon fluxes. LaThuile 2007 release, read from the merged LaThuile2007 site files, the fluxnetBGI v0.07 extractions of the FLUXCOM v0.04 site cube with the fluxes, completed with the meteorology of the fluxnetBGI2021 site cube v0.03 iter-5 extractions
+daily:
+  source_dir: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/legacy/LaThuile2007/LaThuile2007.DD/data/daily
+hourly:
+  source_dir: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/legacy/LaThuile2007/LaThuile2007.HR/data/hourly
