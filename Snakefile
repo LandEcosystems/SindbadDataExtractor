@@ -15,8 +15,8 @@
 #
 # Done once by hand, outside the workflow, and only read here:
 #   prefetch.py, which fills the caches of the prefetch products, the ERA5 forcing
-#     of CLIFF among them. A extract job needs the cache of its product to exist, and
-#     adding registry sites needs prefetch.py again for the new sites.
+#     of CLIFF among them. Adding registry sites needs prefetch.py again for the new
+#     sites.
 #   the read-only copy of the LaThuile2007 files, with its SOURCE.md.
 #
 # CLIFF runs inside the workflow: the product <dataset>.<source> of the pycliff block
@@ -94,10 +94,13 @@ def is_on(product, freq):
 def caches(entry, freq):
     """
     Prefetch caches of a product from its dataset after the path_map: its own, and
-    for CLIFF the forcing in pix_dir.
+    for CLIFF the forcing in pix_dir. A cache that is not there yet is left out, so
+    the rest of the workflow runs; the sites of the product then fail and are tried
+    again, and the job runs again once the cache is there, as its inputs change.
     """
     info = pl.dataset_info(CAT, entry, freq)
-    return [info[k] for k in ("cache_path", "pix_dir") if info.get(k)]
+    return [info[k] for k in ("cache_path", "pix_dir")
+            if info.get(k) and os.path.exists(info[k])]
 
 
 def cliff_input(entry):
