@@ -163,8 +163,16 @@ def extract(dataset, site_info, config):
     # its pixel files were made, and prefetch makes them again
     skip = set(info.get("skip_forcing_variables", []))
     pix = {"cache_path": info["pix_dir"]}
-    far = [v for v in info.get("forcing_variables", VARIABLES) if v not in skip
-           and moved_by(pix, v, site, site_info["latitude"], site_info["longitude"])
+    # prefetch writes a pixel file only once all its years are read, so a variable
+    # without one is still being prefetched; the site then fails and is retried
+    # by the next run instead of being kept as done without that forcing
+    forcing = [v for v in info.get("forcing_variables", VARIABLES) if v not in skip]
+    absent = [v for v in forcing if not existing(pix, v, site)]
+    if absent:
+        raise RuntimeError(f"{site} has no {info['db']} pixel files of {absent} in "
+                           f"{info['pix_dir']}; prefetch them first")
+    far = [v for v in forcing
+           if moved_by(pix, v, site, site_info["latitude"], site_info["longitude"])
            > fu.COORD_TOL_DEG]
     if far:
         raise RuntimeError(f"the {info['db']} pixel files of {far} of {site} lie at "
