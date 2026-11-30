@@ -1,0 +1,21 @@
+# cliff_forcing_pardig, read by extractors/cliff_forcing.py
+# Forcing of the CLIFF gap filling of tower precipitation with PARDIG-LR, prefetch
+# only. extractors/pardig.py forcing reads the 3 nearest 0.1 degree cells from the
+# store and writes the amount of each UTC hour in m, labelled by its start, as the
+# PyCLIFF source pardig_lr. pycliff_pardig reads it through pix_dir and db, which
+# must equal cache_path and db here.
+extractor: cliff_forcing
+source: extractors.pardig:forcing
+pycliff_source: pardig_lr
+step_hours: 1
+time_label: start
+db: PARDIG.LR
+cache_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/cliff_forcing/PARDIG.LR
+store: https://storage.googleapis.com/pardig_1/LR/zarr_rechunked_as_timeseries/1999_to_2023/predictions.zarr
+pycliff_python: /Net/Groups/BGI/work_3/sindbad/site_cubes/tools/env/bin/python
+pycliff_dir: /Net/Groups/BGI/work_3/sindbad/site_cubes/tools/PyCLIFF
+start_year: 1999
+end_year: 2023
+n_pixels: 3
+n_workers: 1
+variables: [tp]

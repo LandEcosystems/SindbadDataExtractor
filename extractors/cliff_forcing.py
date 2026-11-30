@@ -25,6 +25,8 @@ source of the json says where the values come from:
         called as function(var, site, lat, lon, info). It returns the UTC times as
         datetime64, the values as an array of grid cells by times, and the latitude
         and longitude of each grid cell, or None when it has no data for the site.
+        With pycliff_source, its files carry that PyCLIFF source, step_hours and
+        time_label, as those of cliff_forcing_pardig do for the source pardig_lr.
 A file is missing when the site has none for the variable, or when its last year is
 before end_year of the json, in which case the earlier file is replaced. A site is
 its id with its coordinates, as in the other caches: a file also counts as missing
@@ -258,8 +260,11 @@ def drop_older(info, var, site):
                 os.remove(f)
 
 
-def write_pixels(path, var, times, values, lats, lons):
-    """A pixel file in the layout of pycliff-extract."""
+def write_pixels(path, var, times, values, lats, lons, attrs=None):
+    """
+    A pixel file in the layout of pycliff-extract. attrs are global attributes, such
+    as pycliff_source, by which PyCLIFF knows a source other than ERA5.
+    """
     import netCDF4
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = f"{path}.tmp{os.getpid()}"
@@ -278,6 +283,7 @@ def write_pixels(path, var, times, values, lats, lons):
         dv = ds.createVariable(var, "f8", ("time", "nclosest"), zlib=True, complevel=1)
         dv[:] = np.asarray(values, dtype=float).T
         ds.source = "SindbadDataExtractor cliff_forcing"
+        ds.setncatts(attrs or {})
     os.replace(tmp, path)
 
 
@@ -345,6 +351,15 @@ def extract_with_pycliff(info, var, todo):
     print(f"{var}: {len(todo)} sites extracted in {time.time() - t:.0f} s", flush=True)
 
 
+def source_attrs(info):
+    """The PyCLIFF source of the pixel files written here, when the json names one."""
+    if not info.get("pycliff_source"):
+        return {}
+    return {"pycliff_source": info["pycliff_source"],
+            "step_hours": int(info.get("step_hours", 1)),
+            "time_label": info.get("time_label", "start")}
+
+
 def extract_with_function(info, var, todo):
     """Write the pixel files of one variable from a function of this repository."""
     module, func = info["source"].split(":")
@@ -360,7 +375,7 @@ def extract_with_function(info, var, todo):
             continue
         times, values, plats, plons = got
         write_pixels(pixel_path(info, var, site), var, np.asarray(times),
-                     np.atleast_2d(values), plats, plons)
+                     np.atleast_2d(values), plats, plons, source_attrs(info))
         drop_older(info, var, site)
     print(f"{var}: {len(todo)} sites written", flush=True)
 

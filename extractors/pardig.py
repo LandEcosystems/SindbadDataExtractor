@@ -22,6 +22,12 @@ coordinates within footprint_utils.COORD_TOL_DEG of the registry. The sites of a
 chunk are written from one read of it, and prefetch.py --part i/n splits the chunks
 over the tasks of a cluster array.
 
+For the CLIFF gap filling, forcing() gives the dataset cliff_forcing_pardig the
+pixel files of PyCLIFF: the 3 grid cells nearest to the site, chosen by the
+closest_n_fixed of PyCLIFF as for ERA5, with the amount of each UTC hour in m, the
+mean rate over the hour by the trapezoidal rule, labelled by the start of the hour.
+The chunks it reads are kept for the next sites, which often share them.
+
 The rates are instantaneous values at their times. The cubes take local standard
 time, from the UTC offset of the registry, which the 15 minute step of the store
 meets for every offset in use. An hour of the cube holds the precipitation of that
@@ -31,7 +37,9 @@ before 1999 and after 2023, is NaN, and so is a day with such an hour.
 """
 import json
 import os
+import sys
 import threading
+from functools import lru_cache
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -185,6 +193,59 @@ def prefetch(sites, lats, lons, info, workers=None, part="", **kwargs):
             except Exception as e:
                 names = " ".join(s[0] for s in chunks[key])
                 print(f"failed {names}: {type(e).__name__}: {e}", flush=True)
+
+
+@lru_cache(maxsize=8)
+def _chunk(store, ci, cj):
+    """Rates of one chunk of the store, time by its cells."""
+    g = _grid[store]
+    _, cy, cx = g["chunk"]
+    a = decode(get(f"{store}/{VAR}/c/0/{ci}/{cj}"), "<f4")
+    return a.reshape(-1, cy, cx)[:len(g["time"])]
+
+
+def hourly_utc(rate, t):
+    """
+    Amount of each whole UTC hour of the rates at the 15 minute times t, in the unit
+    of the rate times hours, with the start of each hour, NaN for an hour that lacks
+    a sample.
+    """
+    t = t.astype("datetime64[m]")
+    first = t[0].astype("datetime64[h]")
+    if first < t[0]:
+        first += np.timedelta64(1, "h")
+    k0 = int((first - t[0]) // np.timedelta64(STEP_MIN, "m"))
+    per = 60 // STEP_MIN
+    n = (len(rate) - 1 - k0) // per
+    k = k0 + per * np.arange(n)
+    amount = (rate[k] / 2 + rate[k + 1] + rate[k + 2] + rate[k + 3]
+              + rate[k + 4] / 2) / per
+    return first + np.arange(n).astype("timedelta64[h]"), amount
+
+
+def forcing(var, site, lat, lon, info):
+    """
+    Pixel files of PyCLIFF for cliff_forcing: UTC hour starts, the hourly amounts in m
+    of the n_pixels nearest cells, cells by hours, and their latitudes and longitudes.
+    """
+    if var != "tp":
+        raise ValueError(f"PARDIG has precipitation only, not {var}")
+    if info.get("pycliff_dir") and info["pycliff_dir"] not in sys.path:
+        sys.path.insert(0, info["pycliff_dir"])
+    from pycliff.extract.nearest import closest_n_fixed
+    g = grid(info)
+    _, cy, cx = g["chunk"]
+    cells, idx = closest_n_fixed(g["lon"], g["lat"], lon, lat, int(info.get("n_pixels", 3)))
+    values, lats, lons, times = [], [], [], None
+    for (x, y), (j, i) in zip(cells, idx):
+        rate = _chunk(info["store"], i // cy, j // cx)[:, i % cy, j % cx].astype(float)
+        times, amount = hourly_utc(rate, g["time"])
+        values.append(amount)
+        lats.append(y)
+        lons.append(x)
+    if not np.isfinite(np.asarray(values)).any():
+        return None
+    return times, np.asarray(values), np.asarray(lats), np.asarray(lons)
 
 
 def report(sites, lats, lons, info):
