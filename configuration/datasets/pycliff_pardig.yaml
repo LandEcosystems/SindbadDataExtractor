@@ -1,0 +1,40 @@
+# pycliff_pardig, read by extractors/pycliff_site.py
+# Tower precipitation gap filled by CLIFF with PARDIG-LR, which gives precipitation
+# only: PyCLIFF fits P alone, with lag 0 since the PARDIG hours are exact UTC hours,
+# and no PET. PARDIG covers 1999 to 2023, so gaps outside it stay unfilled.
+extractor: pycliff_site
+var_suffix: ''
+fn: ''
+site_input: ''
+db: PARDIG.LR
+pix_dir: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/cliff_forcing/PARDIG.LR
+pycliff_python: /Net/Groups/BGI/work_3/sindbad/site_cubes/tools/env/bin/python
+pycliff_dir: /Net/Groups/BGI/work_3/sindbad/site_cubes/tools/PyCLIFF
+pycliff_out: /Net/Groups/BGI/work_3/sindbad/site_cubes/input/pycliff
+sites_csv: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/insitu/sites_consolidated.csv
+seed: 42
+units: si
+time_mode: lst
+methods: ''
+min_tower_days: 365
+forcing_variables: [tp]
+base_info:
+  variableUnit: mm
+  bounds: [0, 500]
+  sourceVariableUnit: mm
+  sourceDataProductName: PyCLIFF-PARDIG
+  isWater: true
+  publication: 'PyCLIFF, https://github.com/LandEcosystems/PyCLIFF; CLIFF downscaling of PARDIG-LR to eddy covariance towers; PARDIG: Precipitation AI Reanalysis, Densely Inferred GPM, Google DeepMind, arXiv:2611.13941, data CC BY 4.0'
+  data_path: ''
+  description: 'Tower precipitation gap filled by CLIFF: PyCLIFF downscales PARDIG-LR to the tower, run per site while the source is staged'
+sel_variables: all
+variables:
+  P_PARDIG_gfld:
+    nameShort: P
+    sourceVariableName: P_F
+    QC: P_F_QC
+    nameLong: precipitation, tower where QC >= 0.85, else PARDIG-LR downscaled by PyCLIFF, 1999 to 2023
+  P_PARDIG_SD:
+    nameShort: P
+    sourceVariableName: P_SD
+    nameLong: spread of the PyCLIFF methods for precipitation from PARDIG-LR

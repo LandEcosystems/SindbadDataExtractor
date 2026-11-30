@@ -105,6 +105,7 @@ pycliff:
   datasets:
   - pycliff_era5
   - pycliff_crujra
+  - pycliff_pardig
   freqs:
     pycliff_crujra:
     - daily
@@ -176,7 +177,7 @@ groups:
     vf_s2sl2p, ndvi_clms300, ndvi_clms1km, lai_clms300, lai_clms1km, ndvi_landsat,
     pardig_lr, agb_esacci, sd_soilgrids, sd_insitu, vf_insitu, tf_insitu, fa_gami,
     atmCO2, agb, swinpot_calc, 'pycliff_era5.{collection}',
-    'pycliff_crujra.{collection}'
+    'pycliff_crujra.{collection}', 'pycliff_pardig.{collection}'
   ]
 
 # cubes: one entry per kind of cube, assembled for each of its collections and freqs
@@ -365,6 +366,16 @@ stores:
     pycliff_crujra.LaThuile2007:     update    # daily, sites in_LaThuile2007
     pycliff_crujra.Shuttle:          update    # daily, sites in_OneFluxShuttle
     pycliff_crujra.SAPFLUXNET:       update    # daily, sites in_SAPFLUXNET
+    pycliff_pardig.FLUXNET2015:      update    # daily hourly, sites in_FLUXNET2015
+    pycliff_pardig.AmeriFlux:        update    # daily hourly, sites in_AmeriFlux
+    pycliff_pardig.ICOS:             update    # daily hourly, sites in_ICOS
+    pycliff_pardig.OzFLUX:           update    # daily hourly, sites in_OzFLUX
+    pycliff_pardig.ICOSDrought2018:  update    # daily hourly, sites in_ICOSDrought2018
+    pycliff_pardig.WarmWinter2020:   update    # daily hourly, sites in_WarmWinter2020
+    pycliff_pardig.CCBY:             update    # daily hourly, sites in_CCBY
+    pycliff_pardig.LaThuile2007:     update    # daily hourly, sites in_LaThuile2007
+    pycliff_pardig.Shuttle:          update    # daily hourly, sites in_OneFluxShuttle
+    pycliff_pardig.SAPFLUXNET:       update    # daily hourly, sites in_SAPFLUXNET
 
     # prefetch products, read from their caches
     shuttle_obs:      update    # daily hourly, sites in_OneFluxShuttle

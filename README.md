@@ -182,6 +182,7 @@ within 0.01 deg. A site that moved further is therefore fetched again.
 |---|---|---|---|
 | `cliff_forcing_era5` | ERA5 hourly at the grid cells around each site, the forcing of PyCLIFF | array of 9 with one reader each, which the file system serves faster than many | `prefetch/cliff_forcing/ERA5.e1/` |
 | `cliff_forcing_crujra` | CRUJRA v4.10, 6 hourly, from SINDBAD-TRENDY | array of 10, one variable each | `prefetch/cliff_forcing/CRUJRA.v4.10/` |
+| `cliff_forcing_pardig` | PARDIG-LR precipitation, the 3 nearest cells as hourly UTC amounts, 1999 to 2023, from Google Cloud Storage | one job, one reader | `prefetch/cliff_forcing/PARDIG.LR/` |
 | `ndvi_clms300`, `ndvi_clms1km` | Copernicus NDVI, 300 m and 1 km | array, one year each | `prefetch/clms_ndvi_300m/`, `clms_ndvi_1km/` |
 | `lai_clms300`, `lai_clms1km` | Copernicus LAI, 300 m and 1 km | array, one year each | `prefetch/clms_lai_300m/`, `clms_lai_1km/` |
 | `ndvi_landsat` | Landsat Collection 2 NDVI from Planetary Computer | array of 40, about 33 sites each | `prefetch/landsat_ndvi/`, a csv and a json per site |
@@ -282,13 +283,17 @@ cubes with `run: cliffin` in `cubes` of the catalog. It writes
 gaps in. LaThuile2007 needs no cliffin cube, since PyCLIFF reads its legacy files
 directly.
 
-**4c. Run PyCLIFF.** The products `pycliff_era5.<source>` and
-`pycliff_crujra.<source>` are extract jobs as well.
+**4c. Run PyCLIFF.** The products `pycliff_era5.<source>`,
+`pycliff_crujra.<source>` and `pycliff_pardig.<source>` are extract jobs as well.
 - Each job waits for the cliffin cube of its source and for the forcing cache, then
   runs PyCLIFF per site into `$SC/input/pycliff/`.
 - A product is never finer than its forcing. CRUJRA has 6 hour steps, so it only
   fills the daily cubes.
 - CRUJRA has no air pressure, so it does not fill PA.
+- PARDIG-LR gives precipitation only, so PyCLIFF fits P alone with it, with lag 0
+  since its hours are exact UTC hours, and without PET. It needs the PyCLIFF source
+  `pardig_lr` of the branch `p-only-sources`. It covers 1999 to 2023, so tower gaps
+  outside those years stay unfilled in `P_PARDIG_gfld`.
 - `qc_threshold` in a pycliff json sets the QC from which a tower value counts as
   tower data. For a day, the QC is the fraction of good hours. The default is 0.85,
   and 0.75 for CRUJRA.
@@ -542,7 +547,7 @@ catalog the dates and other settings of every run. The extractors are in
 | Sap flow, SAPFLUXNET | `sapfluxnet_obs` (sap flow per tree, sapwood and leaf area, and a stand transpiration), `sapfluxnet_clim` (site meteorology), `sapfluxnet_surface` (soil water of the shallow and deep layers on `depth_FLUXNET`, as `bgi_FLUXCOM_surface`), `cliffin_sapfluxnet` | `in_SAPFLUXNET` |
 | Tower data, LaThuile2007 | `ltl07_obs`, `ltl07_clim` | `in_LaThuile2007` |
 | Tower data, FLUXCOM v0.07 releases | `bgi_FLUXCOM_obs`, `bgi_FLUXCOM_clim`, `bgi_FLUXCOM_surface`, `jung_qc`, `merged_qc`, `nelson_tea`, `cliffin`, each as `<product>.<release>` | `in_<release>` |
-| Gap-filled meteorology | `pycliff_era5.<source>`, `pycliff_crujra.<source>` | flag of the source |
+| Gap-filled meteorology | `pycliff_era5.<source>`, `pycliff_crujra.<source>`, and `pycliff_pardig.<source>` for precipitation alone | flag of the source |
 | Global maps on the cluster | `soilgrids`, `sd_soilgrids`, `pft`, `vf_pft`, `vf_hilda`, `tf_hansen`, `fa_gami`, `atmCO2` | all |
 | Remote products, prefetched | `pft_cgls`, `pft_worldcover`, `vf_esacci`, `vf_cgls`, `vf_worldcover`, `vf_modis`, `vf_fcover`, `wf_chm`, `vf_s2`, `vf_s2sl2p`, `ndvi_clms300`, `ndvi_clms1km`, `lai_clms300`, `lai_clms1km`, `ndvi_landsat`, `pardig_lr`, `agb_esacci` | all |
 | In-situ csvs | `sd_insitu`, `vf_insitu`, `tf_insitu`, `agb` | all |
