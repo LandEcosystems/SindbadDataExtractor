@@ -20,7 +20,7 @@ def extract(dataset, site_info, config):
         return None
 
     src_prov    = TEAProvider(cubepath   = bxtr.flx_cubepath,
-                                version    = bxtr.version)
+                                version    = bxtr.provider_version)
 
     src_vars = [_var.name for _var in src_prov.variables]
     src_data = []

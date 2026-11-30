@@ -25,12 +25,12 @@ def extract(dataset, site_info, config):
         return None
 
     src_prov_j = JungQCProvider(cubepath=bxtr.flx_cubepath,
-                              version=bxtr.version,
+                              version=bxtr.provider_version,
                               site=bxtr.site)
     src_vars_j = [_var.name for _var in src_prov_j.variables]
 
     src_prov_ec = EddyProvider(cubepath=bxtr.flx_cubepath,
-                                               version=bxtr.version,
+                                               version=bxtr.provider_version,
                                                site=bxtr.site,
                                                NEE_partitioning_method=None,
                                                transforms=transformers.hourly_to_daily)

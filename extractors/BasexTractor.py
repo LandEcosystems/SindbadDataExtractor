@@ -29,6 +29,8 @@ class BasexTractor:
         self.dataset = dataset
         self.flx_cubepath = config["fluxcom_cube_path"]
         self.version = config["FLUXNET_version"]
+        self.provider_version = provider_version(self.version, self.flx_cubepath,
+                                                 self.site)
         self.vars = config["dataset"][dataset]["variables"]
         self.vars_list = list(config["dataset"][dataset]["variables"].keys())
         self.temporal_resolution = config["temporal_resolution"]
@@ -210,6 +212,22 @@ class BasexTractor:
         dataset = shut.data_structure_temporal_NoDepth(dataset, self.lat,
                                                        self.lon)
         return dataset
+
+
+def provider_version(version, cubepath, site):
+    """
+    The release that the fluxcom providers open for a site. CCBY is a selection of
+    sites, each taken from the release of its network, as the table of compiled
+    versions of the fluxcom package lists them. The package reads such a version
+    with sel(site=...), which fails on a cube opened for a single site, so a CCBY
+    site is opened as the release of its network, which holds the same data.
+    """
+    if version != "CCBY":
+        return version
+    from fluxcom.providers.eddy_covariance.eddy_covariance_utils import \
+        BaseVersionGetter as getter
+    table = getter.COMPILED_VERSIONS[getter.infer_cube_version(cubepath)]
+    return table.get(site, version)
 
 
 def add_attrs(_xtract, _extra_fields):

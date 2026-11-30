@@ -23,7 +23,7 @@ def extract(dataset, site_info, config):
     if not bxtr.is_resolution_supported(provided_reso='hourly'):
         return None
 
-    src_prov    = ec.eddy_covariance.EddyProvider(cubepath = bxtr.flx_cubepath,version = bxtr.version, site = bxtr.site, NEE_partitioning_method = None)
+    src_prov    = ec.eddy_covariance.EddyProvider(cubepath = bxtr.flx_cubepath,version = bxtr.provider_version, site = bxtr.site, NEE_partitioning_method = None)
     src_vars = [_var.name for _var in src_prov.variables]
     src_data = []
     variants = 'shallow deep'.split()

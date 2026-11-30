@@ -21,7 +21,7 @@ def extract(dataset, site_info, config):
         return None
 
     src_prov_o = EddyProvider(cubepath=bxtr.flx_cubepath,
-                                               version=bxtr.version,
+                                               version=bxtr.provider_version,
                                                site=bxtr.site,
                                                NEE_partitioning_method=None)
 
