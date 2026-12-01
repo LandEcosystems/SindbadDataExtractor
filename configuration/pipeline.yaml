@@ -130,6 +130,8 @@ products:
   ltl07_clim:          {mode: legacy, sites: in_LaThuile2007, freqs: [daily, hourly], env: main}
   shuttle_obs:         {mode: prefetch, sites: in_OneFluxShuttle, freqs: [daily, hourly], env: prefetch}
   shuttle_clim:        {mode: prefetch, sites: in_OneFluxShuttle, freqs: [daily, hourly], env: prefetch}
+  shuttle_surface:     {mode: prefetch, sites: in_OneFluxShuttle, freqs: [daily, hourly], env: prefetch}
+  shuttle_bif:         {mode: prefetch, sites: in_OneFluxShuttle, freqs: [daily, hourly], env: prefetch}
   jung_C2F:            {mode: prefetch, sites: in_OneFluxShuttle, freqs: [daily, hourly], env: prefetch}
   cliffin_shuttle:     {mode: prefetch, base: cliff, sites: in_OneFluxShuttle, freqs: [hourly], env: prefetch}
   sapfluxnet_obs:      {mode: cluster, sites: in_SAPFLUXNET, freqs: [daily, hourly], env: main}
@@ -214,7 +216,8 @@ cubes:
   settings: {allow_extraction_errors: false}
   strip_suffix: [shuttle]
   zarr: true
-  products: [shuttle_obs, shuttle_clim, jung_C2F, site_products]
+  products: [shuttle_obs, shuttle_clim, shuttle_surface, shuttle_bif, jung_C2F,
+             site_products]
 - run: cliffin
   collections: releases
   freqs: [hourly]
@@ -380,6 +383,8 @@ stores:
     # prefetch products, read from their caches
     shuttle_obs:      update    # daily hourly, sites in_OneFluxShuttle
     shuttle_clim:     update    # daily hourly, sites in_OneFluxShuttle
+    shuttle_surface:  update    # daily hourly, sites in_OneFluxShuttle
+    shuttle_bif:      update    # daily hourly, sites in_OneFluxShuttle
     jung_C2F:         update    # daily hourly, sites in_OneFluxShuttle
     cliffin_shuttle:  update    # hourly, sites in_OneFluxShuttle
     pft_cgls:         update    # daily hourly, sites all

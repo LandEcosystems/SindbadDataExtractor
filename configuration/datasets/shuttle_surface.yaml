@@ -1,0 +1,87 @@
+# shuttle_surface, read by extractors/shuttle_surface.py
+# The surface state and fluxes of the FLUXNET Shuttle that shuttle_clim leaves out:
+# soil water and temperature at every layer of the site on depth_FLUXNET, as
+# bgi_FLUXCOM_surface gives them for the v0.07 releases, with the depth of each
+# layer, and the ground heat flux and outgoing radiation. {layer} in the source
+# names is the number n of the ONEFlux column SWC_F_MDS_n or TS_F_MDS_n, which is
+# also its index on depth_FLUXNET. A variable whose source is VAR_INFO_HEIGHT is the
+# depth of the layers of the variable named before _depth.
+extractor: shuttle_surface
+var_suffix: shuttle
+cache_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/fluxnet_shuttle/index_fluxnet_shuttle.csv
+base_info:
+  variableUnit: ''
+  bounds: []
+  sourceVariableUnit: ''
+  sourceDataProductName: FLUXNET-Shuttle
+  publication: FLUXNET Shuttle, https://github.com/fluxnet/shuttle; ONEFlux, Pastorello et al. 2020, DOI:10.1038/s41597-020-0534-3; per site DOI and citation in the product_id and citation attributes
+  data_path: ''
+  description: ONEFlux v1.3 soil water and temperature at every layer, ground heat flux and outgoing radiation of the FLUXNET Shuttle
+sel_variables: all
+variables:
+  SWC:
+    variableUnit: '%'
+    bounds: [0, 100]
+    sourceVariableName: SWC_F_MDS_{layer}
+    sourceVariableUnit: '%'
+    nameShort: SWC
+    nameLong: soil water content of each layer of the site, SWC_F_MDS_n of ONEFlux at depth_FLUXNET n, its depth in SWC_depth
+    QC: SWC_F_MDS_{layer}_QC
+  SWC_depth:
+    variableUnit: m
+    bounds: [0, 20]
+    sourceVariableName: VAR_INFO_HEIGHT
+    sourceVariableUnit: m
+    nameShort: SWC_depth
+    nameLong: depth below the surface of each SWC layer, from VAR_INFO_HEIGHT of the BIFVARINFO file at its latest date
+  TS:
+    variableUnit: deg C
+    bounds: [-60, 60]
+    sourceVariableName: TS_F_MDS_{layer}
+    sourceVariableUnit: deg C
+    nameShort: TS
+    nameLong: soil temperature of each layer of the site, TS_F_MDS_n of ONEFlux at depth_FLUXNET n, its depth in TS_depth
+    QC: TS_F_MDS_{layer}_QC
+  TS_depth:
+    variableUnit: m
+    bounds: [0, 20]
+    sourceVariableName: VAR_INFO_HEIGHT
+    sourceVariableUnit: m
+    nameShort: TS_depth
+    nameLong: depth below the surface of each TS layer, from VAR_INFO_HEIGHT of the BIFVARINFO file at its latest date
+  G:
+    variableUnit: MJ m-2
+    bounds: [-50, 50]
+    sourceVariableName: G_F_MDS
+    sourceVariableUnit: W m-2
+    nameShort: G
+    nameLong: ground heat flux, gap filled by MDS
+    QC: G_F_MDS_QC
+    isEnergy: true
+    skipUnitcheck: true
+  SW_OUT:
+    variableUnit: MJ m-2
+    bounds: [0, 100]
+    sourceVariableName: SW_OUT
+    sourceVariableUnit: W m-2
+    nameShort: SW_OUT
+    nameLong: shortwave radiation - outgoing, not gap filled
+    isEnergy: true
+    skipUnitcheck: true
+  LW_OUT:
+    variableUnit: MJ m-2
+    bounds: [0, 100]
+    sourceVariableName: LW_OUT
+    sourceVariableUnit: W m-2
+    nameShort: LW_OUT
+    nameLong: longwave radiation - outgoing, not gap filled
+    isEnergy: true
+    skipUnitcheck: true
+  PPFD_OUT:
+    variableUnit: µmolPhoton m-2 s-1
+    bounds: [0, 3000]
+    sourceVariableName: PPFD_OUT
+    sourceVariableUnit: µmolPhoton m-2 s-1
+    nameShort: PPFD_OUT
+    nameLong: photosynthetic photon flux density - outgoing, not gap filled
+    skipUnitcheck: true

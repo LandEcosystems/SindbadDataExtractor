@@ -543,7 +543,7 @@ catalog the dates and other settings of every run. The extractors are in
 
 | Group | Products | Sites |
 |---|---|---|
-| Tower data, Shuttle | `shuttle_obs`, `shuttle_clim`, `jung_C2F` (QC of Jung et al. 2024), `cliffin_shuttle` | `in_OneFluxShuttle` |
+| Tower data, Shuttle | `shuttle_obs`, `shuttle_clim`, `shuttle_surface` (soil water and temperature of every layer on `depth_FLUXNET` with their depths, ground heat flux, outgoing radiation), `shuttle_bif` (site metadata of the BIF file: elevation, MAT, MAP, canopy height, LAI, soil texture and depth, with IGBP, Köppen class and disturbance as attributes), `jung_C2F` (QC of Jung et al. 2024), `cliffin_shuttle` | `in_OneFluxShuttle` |
 | Sap flow, SAPFLUXNET | `sapfluxnet_obs` (sap flow per tree, sapwood and leaf area, and a stand transpiration), `sapfluxnet_clim` (site meteorology), `sapfluxnet_surface` (soil water of the shallow and deep layers on `depth_FLUXNET`, as `bgi_FLUXCOM_surface`), `cliffin_sapfluxnet` | `in_SAPFLUXNET` |
 | Tower data, LaThuile2007 | `ltl07_obs`, `ltl07_clim` | `in_LaThuile2007` |
 | Tower data, FLUXCOM v0.07 releases | `bgi_FLUXCOM_obs`, `bgi_FLUXCOM_clim`, `bgi_FLUXCOM_surface`, `jung_qc`, `merged_qc`, `nelson_tea`, `cliffin`, each as `<product>.<release>` | `in_<release>` |

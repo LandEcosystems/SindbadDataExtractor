@@ -1,0 +1,99 @@
+# shuttle_bif, read by extractors/shuttle_bif.py
+# Site metadata from the BIF file in the zip of the FLUXNET Shuttle, the BADM of
+# AmeriFlux, ICOS and TERN, one value per site repeated over time as the in situ
+# products. sourceVariableName is the BIF variable, and bif_aggregate says how its
+# records are combined: latest, the mean of the records at the latest date; max;
+# or mean. Only central values count, not a record whose <variable>_STATISTIC is a
+# spread or an extreme. bif_attributes are text variables written as attributes
+# of every variable.
+extractor: shuttle_bif
+var_suffix: BIF
+cache_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/fluxnet_shuttle/index_fluxnet_shuttle.csv
+bif_attributes: [IGBP, CLIMATE_KOEPPEN, DOM_DIST_MGMT, TOWER_TYPE, SITE_NAME]
+base_info:
+  variableUnit: ''
+  bounds: []
+  sourceVariableUnit: ''
+  sourceDataProductName: FLUXNET-Shuttle BIF
+  publication: FLUXNET Shuttle, https://github.com/fluxnet/shuttle; BADM of AmeriFlux, ICOS and TERN; per site DOI and citation in the product_id and citation attributes
+  data_path: ''
+  description: Site metadata of the BIF file of the FLUXNET Shuttle, one value per site
+  bif_aggregate: latest
+sel_variables: all
+variables:
+  elevation:
+    variableUnit: m
+    bounds: [-500, 6000]
+    sourceVariableName: LOCATION_ELEV
+    sourceVariableUnit: m
+    nameShort: elevation
+    nameLong: elevation of the site above sea level
+  MAT:
+    variableUnit: deg C
+    bounds: [-30, 40]
+    sourceVariableName: MAT
+    sourceVariableUnit: deg C
+    nameShort: MAT
+    nameLong: mean annual air temperature of the site, as reported by the site team
+  MAP:
+    variableUnit: mm
+    bounds: [0, 12000]
+    sourceVariableName: MAP
+    sourceVariableUnit: mm
+    nameShort: MAP
+    nameLong: mean annual precipitation of the site, as reported by the site team
+  canopyHeight:
+    variableUnit: m
+    bounds: [0, 120]
+    sourceVariableName: HEIGHTC
+    sourceVariableUnit: m
+    nameShort: canopyHeight
+    nameLong: canopy height, the mean of the records of the latest date, over species
+  LAI_max:
+    variableUnit: m2 m-2
+    bounds: [0, 15]
+    sourceVariableName: LAI
+    sourceVariableUnit: m2 m-2
+    nameShort: LAI_max
+    nameLong: largest leaf area index observed at the site
+    bif_aggregate: max
+  soilClay:
+    variableUnit: '%'
+    bounds: [0, 100]
+    sourceVariableName: SOIL_TEX_CLAY
+    sourceVariableUnit: '%'
+    nameShort: soilClay
+    nameLong: clay fraction of the soil, the mean of the profiles and dates
+    bif_aggregate: mean
+  soilSand:
+    variableUnit: '%'
+    bounds: [0, 100]
+    sourceVariableName: SOIL_TEX_SAND
+    sourceVariableUnit: '%'
+    nameShort: soilSand
+    nameLong: sand fraction of the soil, the mean of the profiles and dates
+    bif_aggregate: mean
+  soilSilt:
+    variableUnit: '%'
+    bounds: [0, 100]
+    sourceVariableName: SOIL_TEX_SILT
+    sourceVariableUnit: '%'
+    nameShort: soilSilt
+    nameLong: silt fraction of the soil, the mean of the profiles and dates
+    bif_aggregate: mean
+  soilDepth:
+    variableUnit: m
+    bounds: [0, 50]
+    sourceVariableName: SOIL_DEPTH
+    sourceVariableUnit: cm
+    source2sindbadUnit: 0.01
+    nameShort: soilDepth
+    nameLong: soil depth reported by the site team
+  rootDepth:
+    variableUnit: m
+    bounds: [0, 50]
+    sourceVariableName: ROOT_DEPTH
+    sourceVariableUnit: cm
+    source2sindbadUnit: 0.01
+    nameShort: rootDepth
+    nameLong: rooting depth reported by the site team
