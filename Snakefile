@@ -49,6 +49,8 @@ CATALOG = config.get("catalog", pl.CATALOG)
 MAX_CPUS = int(config.get("cpus", os.environ.get("SINDBAD_MAX_CPUS", 0)))
 CAT = pl.load_catalog(CATALOG)
 STORES = pl.load_stores(CAT)
+# No two products may give the same variable name, see sources in the catalog.
+pl.check_names(CAT)
 PY = CAT["envs"]
 STORE, CUBES = CAT["store"], CAT["cubes_dir"]
 LISTS = CAT["site_lists"]

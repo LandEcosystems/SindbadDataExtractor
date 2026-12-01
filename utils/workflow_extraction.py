@@ -14,7 +14,6 @@ import pandas as pd
 from datetime import datetime, timedelta, date
 import importlib
 import logging
-import re
 sys.path.append(os.path.join(os.getcwd(), '../'))
 import copy
 from extractors.cliff_gapfill import cliff_gapfill
@@ -268,37 +267,12 @@ def add_gapfill_settings(exp_settings,
     return _exp_settings
 
 
-def strip_suffixes(ds, suffixes):
-    """
-    ds with the variable suffixes of strip_suffix removed, as GPP_NT_shuttle to
-    GPP_NT and x_shuttle_merged to x_merged, so that cubes of different eddy
-    covariance sources share their variable names. A name that two variables would
-    share is an error.
-    """
-    if not suffixes:
-        return ds
-    names = {}
-    for v in ds.data_vars:
-        new = v
-        for sfx in suffixes:
-            new = re.sub(rf"_{re.escape(sfx)}(?=$|_merged)", "", new)
-        if new != v:
-            names[v] = new
-    targets = list(names.values())
-    clash = {n for n in targets if targets.count(n) > 1 or
-             (n in ds.data_vars and n not in names)}
-    if clash:
-        raise ValueError(f"strip_suffix {suffixes} gives names that clash: {sorted(clash)}")
-    return ds.rename(names)
-
-
 def write_netcdf(ds, exp_settings, site, resampled=None):
     if resampled is None:
         data_freq = exp_settings["temporal_resolution"]
         ds = add_date_variables(ds)
     else:
         data_freq = resampled
-    ds = strip_suffixes(ds, exp_settings.get("strip_suffix", []))
     ncdir = os.path.join(exp_settings['output_dir_path']['nc_file'], data_freq)
     os.makedirs(ncdir, exist_ok=True)
     ncfile_name = os.path.join(

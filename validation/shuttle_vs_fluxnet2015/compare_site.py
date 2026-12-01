@@ -6,10 +6,12 @@ import numpy as np, pandas as pd, xarray as xr
 from common import CACHE, REF, REPO
 logging.disable(logging.WARNING)
 warnings.filterwarnings("ignore")
-from utils.setup_config import get_variable_info, load_dataset
+from utils.setup_config import fill_source, get_variable_info, load_dataset
 import extractors.fluxnet_shuttle as fs
 
 LAG_VARS = ["SW_IN", "TA", "NEE", "LE", "H", "GPP_NT"]
+# the code of the Shuttle in the sources of configuration/pipeline.yaml
+SFX = "_SHT"
 
 
 def shuttle(reso, site, lat, lon, start, end):
@@ -20,6 +22,7 @@ def shuttle(reso, site, lat, lon, start, end):
         d = load_dataset(f"shuttle_{k}", reso)
         d["cache_path"] = CACHE
         cfg["dataset"][f"shuttle_{k}"] = d
+    fill_source(cfg, {"shuttle_obs": SFX[1:], "shuttle_clim": SFX[1:]})
     _, cfg = get_variable_info(cfg)
     out = [fs.extract(k, {"site_ID": site, "latitude": lat, "longitude": lon}, cfg)
            for k in ["shuttle_obs", "shuttle_clim"]]
@@ -90,9 +93,9 @@ def compare(site, reso, rec, outdir):
     sh = sh.sel(time=ref.time)
     rows, paired = [], {}
     for v in sh.data_vars:
-        if not v.endswith("_shuttle"):
+        if not v.endswith(SFX):
             continue
-        base = v[:-len("_shuttle")]
+        base = v[:-len(SFX)]
         if base not in ref or ref[base].dims != ("time",):
             continue
         a = ref[base].values.astype(float)

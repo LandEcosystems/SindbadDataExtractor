@@ -7,8 +7,8 @@ read-only copy instead of extracting them again from the old fluxcom package.
 
 source_dir of the dataset json is the folder of the files of one temporal
 resolution, holding <site>.<start>.<end>.<resolution>.nc. Each variable of the json
-is read from the variable of the same name, or from the name that rename maps it
-to. The values are taken as they are, since the files hold SINDBAD units already; a
+is read from the variable named by its name without the var_suffix of the dataset,
+such as TA for TA_LT07, or from the name that rename maps that name to. The values are taken as they are, since the files hold SINDBAD units already; a
 units attribute that differs from variableUnit is reported. The time series is set
 on the dates of the run, so years outside the file are NaN, and the latitude and
 longitude are those of the site registry. Every variable keeps the path of its file
@@ -68,6 +68,7 @@ def extract(dataset, site_info, config):
     info = config["dataset"][dataset]
     freq = bxtr.temporal_resolution
     rename = info.get("rename", {})
+    sfx = f"_{info['var_suffix']}" if info.get("var_suffix") else ""
     date_ = bxtr.get_date_vec()
     path = site_file(info["source_dir"], bxtr.site, freq)
     src, coords = None, None
@@ -85,7 +86,8 @@ def extract(dataset, site_info, config):
     for tar_name in bxtr.vars_list:
         var = bxtr.vars[tar_name]
         bxtr.log_var_start(tar_name)
-        name = rename.get(tar_name, tar_name)
+        base = tar_name[:-len(sfx)] if sfx and tar_name.endswith(sfx) else tar_name
+        name = rename.get(base, base)
         values = np.full(len(date_), np.nan)
         attrs = {}
         if src is not None and name in src and "time" in src[name].dims:

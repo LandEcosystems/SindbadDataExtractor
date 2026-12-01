@@ -12,13 +12,20 @@ mode, the registry flag of its sites, its temporal resolutions and its environme
 The products of the FLUXCOM v0.07 releases are made from releases and
 release_datasets as <prefix>.<release>, for example bgi_FLUXCOM_obs.FLUXNET2015.
 
+A product of an eddy covariance source has the source, and the code of the source
+in the sources map of the catalog fills {source} in the var_suffix of its dataset,
+so that every variable name says where it comes from. check_names makes sure that
+no two products give the same variable name.
+
 path_map replaces the start of every path of the catalog and of the datasets,
 for example to run on a local copy of the cluster folders:
     path_map: {/Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data:
                ~/research/RnD/data/sindbad_ancillary_data}
 """
+import contextlib
 import copy
 import fnmatch
+import io
 import json
 import os
 
@@ -49,7 +56,11 @@ def map_paths(obj, path_map):
 
 
 def release_products(cat):
-    """Products of the FLUXCOM v0.07 releases, frozen once from the site cube."""
+    """
+    Products of the FLUXCOM v0.07 releases, frozen once from the site cube. The
+    release is the source of each, but for the CLIFF input, whose names PyCLIFF
+    reads.
+    """
     out = {}
     for release in cat.get("releases", []):
         for prefix, spec in cat.get("release_datasets", {}).items():
@@ -58,6 +69,8 @@ def release_products(cat):
                 "fluxcom": True, "FLUXNET_version": release,
                 "cube": cat["fluxcom_cube"], "sites": f"in_{release}",
                 "freqs": spec["freqs"], "base": spec.get("base", ""), "env": "main"}
+            if spec.get("base") != "cliff":
+                out[f"{prefix}.{release}"]["source"] = release
     return out
 
 
@@ -85,7 +98,7 @@ def pycliff_products(cat):
         return {}
     freqs = pc.get("freqs", {})
     return {f"{d}.{s}": {
-        "dataset": d, "mode": "pycliff", "sites": src["flag"],
+        "dataset": d, "mode": "pycliff", "sites": src["flag"], "source": s,
         "freqs": freqs.get(d, ["daily", "hourly"]), "env": "main",
         "dataset_overrides": {"fn": s, "site_input": src["site_input"],
                               "sites_csv": cat["registry"]}}
@@ -107,12 +120,67 @@ def load_catalog(path=CATALOG, path_map=None):
 
 
 def product(cat, name):
-    """Catalog entry of a product, with its dataset filled in."""
+    """
+    Catalog entry of a product, with its dataset and the code of its source filled
+    in. The code is part of the entry, and so of the stage hash, so that a new code
+    extracts the product again.
+    """
     if name not in cat["products"]:
         raise KeyError(f"{name} is not a product of the catalog")
     entry = copy.deepcopy(cat["products"][name])
     entry.setdefault("dataset", name)
+    if "source" in entry:
+        codes = cat.get("sources") or {}
+        if entry["source"] not in codes:
+            raise KeyError(f"source {entry['source']} of {name} has no code in sources "
+                           f"of the catalog")
+        entry["source_code"] = codes[entry["source"]]
     return entry
+
+
+def source_codes(cat, names):
+    """Dataset to the code of its source, for the products names that have one."""
+    out = {}
+    for name in names:
+        entry = product(cat, name)
+        if "source_code" in entry:
+            out[entry["dataset"]] = entry["source_code"]
+    return out
+
+
+def variable_names(cat, name, freq):
+    """The names of the variables that product name writes at freq."""
+    from utils.setup_config import get_variable_info, fill_source
+    entry = product(cat, name)
+    dataset = entry["dataset"]
+    config = {"sel_datasets": [dataset], "temporal_resolution": freq,
+              "dataset": {dataset: dataset_info(cat, entry, freq)}}
+    fill_source(config, source_codes(cat, [name]))
+    with contextlib.redirect_stdout(io.StringIO()):
+        variables, _ = get_variable_info(config)
+    return list(variables)
+
+
+def check_names(cat):
+    """
+    Every variable name given by one product only, at each frequency. The CLIFF
+    inputs are left out, since PyCLIFF reads them by their names and they are in no
+    cube of SINDBAD. Raises ValueError with the names that two products share.
+    """
+    problems = []
+    for freq in ("daily", "hourly"):
+        owner = {}
+        for name, spec in cat["products"].items():
+            if freq not in spec["freqs"] or spec.get("base") == "cliff":
+                continue
+            for var in variable_names(cat, name, freq):
+                if var in owner:
+                    problems.append(f"{freq} {var}: {owner[var]} and {name}")
+                else:
+                    owner[var] = name
+    if problems:
+        raise ValueError("variable names given by two products:\n  " +
+                         "\n  ".join(problems))
 
 
 def run_settings(cat, base):
@@ -275,11 +343,10 @@ def cube_config(cat, cube, collection, freq):
     config.update({
         "FLUXNET_version": collection, "temporal_resolution": freq,
         "sel_datasets": datasets,
+        "source_codes": source_codes(cat, cube_products(cat, cube, collection, freq)),
         "registry": {"path": cat["registry"],
                      "flag": cube["flag"].format(collection=collection)},
         "store": {"path": cat["store"], "products": products}})
-    if cube.get("strip_suffix"):
-        config["strip_suffix"] = cube["strip_suffix"]
     return config
 
 

@@ -1,6 +1,6 @@
 # sapfluxnet_obs, read by extractors/sapfluxnet.py
 extractor: sapfluxnet
-var_suffix: sapfluxnet
+var_suffix: '{source}'
 cache_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/sapfluxnet/0.1.5.zip
 base_info:
   variableUnit: ''

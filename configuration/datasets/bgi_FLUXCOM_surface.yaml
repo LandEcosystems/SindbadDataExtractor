@@ -1,6 +1,6 @@
 # bgi_FLUXCOM_surface, read by extractors/surface_FLUXCOM.py
 extractor: surface_FLUXCOM
-var_suffix: FLUXNET
+var_suffix: '{source}'
 base_info:
   variableUnit: '%'
   bounds: []

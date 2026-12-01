@@ -78,6 +78,26 @@ settings:
     allow_extraction_errors: false
 
 # --- products ------------------------------------------------------------------
+# sources: the short code of every eddy covariance source. A variable in a cube is
+#   <key>_<var_suffix>, the key of the variable in its dataset file and the suffix of
+#   the dataset. {source} in var_suffix is the code of the source of the product, so
+#   the tower data of FLUXNET2015 are GPP_NT_FN15 and those of the Shuttle
+#   GPP_NT_SHT. The source of a release product and of a pycliff product is its
+#   release or pycliff source; other products give theirs with source. No two
+#   products may give the same variable name, which pipeline_check.py and the
+#   Snakefile check.
+sources:
+  FLUXNET2015: FN15
+  AmeriFlux: AMF
+  ICOS: ICOS
+  OzFLUX: OZF
+  ICOSDrought2018: ICOSD18
+  WarmWinter2020: WaW20
+  CCBY: CCBY
+  LaThuile2007: LT07
+  Shuttle: SHT
+  SAPFLUXNET: SFN
+
 # releases and release_datasets make the products of the FLUXCOM v0.07 releases,
 #   <dataset>.<release>, such as bgi_FLUXCOM_obs.FLUXNET2015, read from the site
 #   cube and kept as legacy products
@@ -125,18 +145,19 @@ pycliff:
 #         files, insitu a table, derived computes it, legacy is a frozen copy
 #   sites: the registry flag of the sites it covers, or all
 #   freqs: its frequencies; env: its environment; base: its block of settings
+#   source: its eddy covariance source in sources, for {source} in its var_suffix
 products:
-  ltl07_obs:           {mode: legacy, sites: in_LaThuile2007, freqs: [daily, hourly], env: main}
-  ltl07_clim:          {mode: legacy, sites: in_LaThuile2007, freqs: [daily, hourly], env: main}
-  shuttle_obs:         {mode: prefetch, sites: in_OneFluxShuttle, freqs: [daily, hourly], env: prefetch}
-  shuttle_clim:        {mode: prefetch, sites: in_OneFluxShuttle, freqs: [daily, hourly], env: prefetch}
-  shuttle_surface:     {mode: prefetch, sites: in_OneFluxShuttle, freqs: [daily, hourly], env: prefetch}
-  shuttle_bif:         {mode: prefetch, sites: in_OneFluxShuttle, freqs: [daily, hourly], env: prefetch}
-  jung_C2F:            {mode: prefetch, sites: in_OneFluxShuttle, freqs: [daily, hourly], env: prefetch}
+  ltl07_obs:           {mode: legacy, sites: in_LaThuile2007, freqs: [daily, hourly], env: main, source: LaThuile2007}
+  ltl07_clim:          {mode: legacy, sites: in_LaThuile2007, freqs: [daily, hourly], env: main, source: LaThuile2007}
+  shuttle_obs:         {mode: prefetch, sites: in_OneFluxShuttle, freqs: [daily, hourly], env: prefetch, source: Shuttle}
+  shuttle_clim:        {mode: prefetch, sites: in_OneFluxShuttle, freqs: [daily, hourly], env: prefetch, source: Shuttle}
+  shuttle_surface:     {mode: prefetch, sites: in_OneFluxShuttle, freqs: [daily, hourly], env: prefetch, source: Shuttle}
+  shuttle_bif:         {mode: prefetch, sites: in_OneFluxShuttle, freqs: [daily, hourly], env: prefetch, source: Shuttle}
+  jung_C2F:            {mode: prefetch, sites: in_OneFluxShuttle, freqs: [daily, hourly], env: prefetch, source: Shuttle}
   cliffin_shuttle:     {mode: prefetch, base: cliff, sites: in_OneFluxShuttle, freqs: [hourly], env: prefetch}
-  sapfluxnet_obs:      {mode: cluster, sites: in_SAPFLUXNET, freqs: [daily, hourly], env: main}
-  sapfluxnet_clim:     {mode: cluster, sites: in_SAPFLUXNET, freqs: [daily, hourly], env: main}
-  sapfluxnet_surface:  {mode: cluster, sites: in_SAPFLUXNET, freqs: [daily, hourly], env: main}
+  sapfluxnet_obs:      {mode: cluster, sites: in_SAPFLUXNET, freqs: [daily, hourly], env: main, source: SAPFLUXNET}
+  sapfluxnet_clim:     {mode: cluster, sites: in_SAPFLUXNET, freqs: [daily, hourly], env: main, source: SAPFLUXNET}
+  sapfluxnet_surface:  {mode: cluster, sites: in_SAPFLUXNET, freqs: [daily, hourly], env: main, source: SAPFLUXNET}
   cliffin_sapfluxnet:  {mode: cluster, base: cliff, sites: in_SAPFLUXNET, freqs: [hourly], env: main}
   soilgrids:           {mode: cluster, sites: all, freqs: [daily, hourly], env: main}
   pft:                 {mode: cluster, sites: all, freqs: [daily, hourly], env: main}
@@ -190,7 +211,6 @@ groups:
 #     stands for the collection, and a product not extracted at a frequency is left
 #     out of the cube of that frequency
 #   base: its block of settings, the frequency by default; settings: its own
-#   strip_suffix: suffixes taken off the variable names in the cube
 #   zarr: also combine its sites into one zarr store
 cubes:
 - run: sindbad
@@ -214,7 +234,6 @@ cubes:
   freqs: [daily, hourly]
   flag: in_OneFluxShuttle
   settings: {allow_extraction_errors: false}
-  strip_suffix: [shuttle]
   zarr: true
   products: [shuttle_obs, shuttle_clim, shuttle_surface, shuttle_bif, jung_C2F,
              site_products]
@@ -239,7 +258,6 @@ cubes:
   freqs: [daily, hourly]
   flag: in_SAPFLUXNET
   settings: {allow_extraction_errors: false}
-  strip_suffix: [sapfluxnet]
   zarr: true
   products: [sapfluxnet_obs, sapfluxnet_clim, sapfluxnet_surface, site_products]
 - run: cliffin

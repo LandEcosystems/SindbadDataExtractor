@@ -224,6 +224,11 @@ def check_store(cat, products=None, hashes=False, n_errors=5):
     if reg is None:
         print("no registry yet, run step 1 first")
         return
+    try:
+        pl.check_names(cat)
+        print("variable names: every product gives names of its own")
+    except ValueError as e:
+        print(e)
     no_marker, rerun, failed = [], [], []
     stores = pl.load_stores(cat)
     names = sorted(products or cat["products"])

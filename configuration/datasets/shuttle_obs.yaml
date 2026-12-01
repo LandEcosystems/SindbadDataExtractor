@@ -1,7 +1,7 @@
 # shuttle_obs, read by extractors/fluxnet_shuttle.py
 extends: bgi_FLUXCOM_obs
 extractor: fluxnet_shuttle
-var_suffix: shuttle
+var_suffix: '{source}'
 cache_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/fluxnet_shuttle/index_fluxnet_shuttle.csv
 nee_variant: USTAR50
 n_workers: 10

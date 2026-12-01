@@ -3,7 +3,7 @@
 # only: PyCLIFF fits P alone, with lag 0 since the PARDIG hours are exact UTC hours,
 # and no PET. PARDIG covers 1999 to 2023, so gaps outside it stay unfilled.
 extractor: pycliff_site
-var_suffix: ''
+var_suffix: '{source}'
 fn: ''
 site_input: ''
 db: PARDIG.LR

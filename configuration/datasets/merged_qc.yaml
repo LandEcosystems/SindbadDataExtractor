@@ -1,6 +1,6 @@
 # merged_qc, read by extractors/merged_QC.py
 extractor: merged_QC
-var_suffix: merged
+var_suffix: merged_{source}
 base_info:
   variableUnit: adimensional
   bounds: [0, 1]

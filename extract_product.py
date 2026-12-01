@@ -97,6 +97,8 @@ def build_config(cat, name, entry, freq):
     dataset = entry["dataset"]
     overrides = {"sel_datasets": [dataset], "sel_gapfills": "none",
                  "resample_output": [], "diagnostic_plots": False}
+    if "source_code" in entry:
+        overrides["source_codes"] = {dataset: entry["source_code"]}
     run_dir = os.path.join(cat["store"], "_runs", name)
     config = set_conf.get_exp_configuration(
         settings, fn_version=entry.get("FLUXNET_version") or "store",

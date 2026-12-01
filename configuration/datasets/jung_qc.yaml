@@ -1,6 +1,6 @@
 # jung_qc, read by extractors/jung_QC.py
 extractor: jung_QC
-var_suffix: mjung
+var_suffix: mjung_{source}
 base_info:
   variableUnit: adimensional
   bounds: [0, 1]

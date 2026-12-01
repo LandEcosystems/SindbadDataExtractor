@@ -7,7 +7,7 @@
 # spread or an extreme. bif_attributes are text variables written as attributes
 # of every variable.
 extractor: shuttle_bif
-var_suffix: BIF
+var_suffix: '{source}'
 cache_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/fluxnet_shuttle/index_fluxnet_shuttle.csv
 bif_attributes: [IGBP, CLIMATE_KOEPPEN, DOM_DIST_MGMT, TOWER_TYPE, SITE_NAME]
 base_info:

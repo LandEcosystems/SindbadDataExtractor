@@ -1,6 +1,6 @@
 # nelson_tea, read by extractors/nelson_TEA.py
 extractor: nelson_TEA
-var_suffix: TEA
+var_suffix: TEA_{source}
 base_info:
   variableUnit: mm
   bounds: [-25, 25]

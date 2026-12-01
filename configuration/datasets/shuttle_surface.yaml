@@ -7,7 +7,7 @@
 # also its index on depth_FLUXNET. A variable whose source is VAR_INFO_HEIGHT is the
 # depth of the layers of the variable named before _depth.
 extractor: shuttle_surface
-var_suffix: shuttle
+var_suffix: '{source}'
 cache_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/fluxnet_shuttle/index_fluxnet_shuttle.csv
 base_info:
   variableUnit: ''

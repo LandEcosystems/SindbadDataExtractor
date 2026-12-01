@@ -1,6 +1,6 @@
 # pft, read by extractors/pft_modis.py
 extractor: pft_modis
-var_suffix: ''
+var_suffix: modis
 cache_path: ''
 fetch_missing: false
 n_workers: 4

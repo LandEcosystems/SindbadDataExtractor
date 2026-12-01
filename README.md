@@ -32,8 +32,36 @@ combined into a zarr store `$SC/output/<source>_<daily|hourly>.zarr`, with the d
 site and Ti.
 
 A cube holds the tower data of its source, the gap-filled meteorology from CLIFF as
-`<VAR>_ERA5_gfld` and `<VAR>_CRUJRA_gfld`, and the site properties. The table of
-products below lists them.
+`<VAR>_ERA5_gfld_<code>`, `<VAR>_CRUJRA_gfld_<code>` and `P_PARDIG_gfld_<code>`, and
+the site properties. The table of products below lists them.
+
+### Variable names
+
+Every variable is `<key>_<suffix>`: its key in the dataset file and the `var_suffix`
+of the dataset. QC and uncertainty go between the two, as `GPP_NT_QC_FN15`, and the
+suffix goes before `_merged`, as `treeFrac_cgls_merged`.
+
+- `{source}` in `var_suffix` is the code of the eddy covariance source of the
+  product, from `sources` of `pipeline.yaml`:
+
+  | Source | Code | | Source | Code |
+  |---|---|---|---|---|
+  | FLUXNET2015 | `FN15` | | WarmWinter2020 | `WaW20` |
+  | AmeriFlux | `AMF` | | CCBY | `CCBY` |
+  | ICOS | `ICOS` | | LaThuile2007 | `LT07` |
+  | OzFLUX | `OZF` | | Shuttle | `SHT` |
+  | ICOSDrought2018 | `ICOSD18` | | SAPFLUXNET | `SFN` |
+
+- Tower data take the code alone: `GPP_NT_FN15`, `TA_SHT`, `SWC_SFN`,
+  `elevation_SHT`.
+- Products made per source take their tag and the code: `GPP_QC_NT_mjung_FN15`,
+  `ET_TEA_ICOS`, `GPP_QC_NT_jung_C2F_SHT`, `TA_ERA5_gfld_LT07`.
+- Site products take their tag alone, the same in every cube: `clay_SoilGrids`,
+  `treeFrac_hansen`, `PFT_modis`, `P_PARDIG`.
+
+No two products may give the same name. The Snakefile and `pipeline_check.py store`
+stop or report when they do. The CLIFF inputs keep their names, since PyCLIFF reads
+them, and are in no SINDBAD cube.
 
 ## The steps
 
@@ -497,7 +525,9 @@ More Landsat scenes work the same way. Prefetch them, then use
    step 1. Give them datasets in `configuration/datasets/`, plus one for the hourly
    CLIFF input. A dataset whose variables are those of another one, such as
    `shuttle_obs.yaml`, extends it.
-3. Add its products to `products` of `pipeline.yaml` with `sites: in_<NAME>`.
+3. Add a code for it to `sources` of `pipeline.yaml`, and its products to `products`
+   with `sites: in_<NAME>` and `source: <NAME>`. Their datasets have `{source}` in
+   `var_suffix`.
 4. Copy the Shuttle entry of `cubes` of `pipeline.yaml`, and set `collections` to
    `[<NAME>]`, `flag` to `in_<NAME>` and its tower products in `products`.
 5. For CLIFF gap filling, make its hourly CLIFF input in one of two ways:

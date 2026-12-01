@@ -1,6 +1,6 @@
 # bgi_FLUXCOM_obs, read by extractors/bgi_FLUXCOM.py
 extractor: bgi_FLUXCOM
-var_suffix: ''
+var_suffix: '{source}'
 base_info:
   variableUnit: ''
   bounds: []

@@ -180,6 +180,23 @@ def add_suffix_to_sel_variables(var_list, suffix):
     return [add_suffix(_l, suffix) for _l in var_list]
 
 
+def fill_source(config, codes):
+    """
+    var_suffix of each dataset of codes with {source} replaced by its code, the code
+    of the eddy covariance source of its product. A selected dataset that still has
+    {source} has no source and is an error.
+    """
+    for dataset, code in (codes or {}).items():
+        info = config["dataset"][dataset]
+        info["var_suffix"] = info["var_suffix"].format(source=code)
+    missing = [d for d in config["sel_datasets"]
+               if "{source}" in config["dataset"][d]["var_suffix"]]
+    if missing:
+        raise ValueError(f"datasets {missing} have {{source}} in var_suffix, but their "
+                         f"product has no source in the catalog")
+    return config
+
+
 def get_variable_info(_config):
     _config_out = _config.copy()
     variables_all = {}
@@ -529,7 +546,8 @@ def get_exp_configuration(exp_config,
     ## check if the selected datasets have duplicates
     check_duplicate_datasets(exp_config['resample_output'], check_info="resample_output")
 
-    # get variable information for each of the selected extractor
+    # the code of the source of each product in its var_suffix, then the variables
+    fill_source(exp_config, exp_config.get("source_codes"))
     variables, exp_config = get_variable_info(exp_config)
 
     ## check if the selected and generated variables are duplicates

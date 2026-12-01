@@ -1,6 +1,6 @@
 # jung_C2F, read by extractors/jung_C2F.py
 extractor: jung_C2F
-var_suffix: jung_C2F
+var_suffix: jung_C2F_{source}
 cache_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/jung_C2F/index_jung_C2F_loose.csv
 shuttle_cache_path: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/fluxnet_shuttle/index_fluxnet_shuttle.csv
 code_dir: /Net/Groups/BGI/work_3/sindbad/site_cubes/ancillary_data/prefetch/jung_C2F/code/c2f_fluxnet-v1.0

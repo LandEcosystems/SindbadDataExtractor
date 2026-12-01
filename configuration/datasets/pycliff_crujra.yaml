@@ -1,7 +1,7 @@
 # pycliff_crujra, read by extractors/pycliff_site.py
 extractor: pycliff_site
 _about: 'Daily only: CRUJRA has 6 hour steps, and no product is made finer than its forcing. It has no air pressure, so PA is not filled. qc_threshold 0.75: a tower value, and a day as the fraction of its good hours, counts as tower data from QC 0.75.'
-var_suffix: ''
+var_suffix: '{source}'
 fn: ''
 site_input: ''
 db: CRUJRA.v4.10
