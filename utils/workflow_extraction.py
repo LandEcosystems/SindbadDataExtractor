@@ -102,8 +102,24 @@ def add_date_variables(dat):
 
 
 def get_bounds_str(data, bounds_in):
-    bounds_str = f'bounds: data: [{round(np.nanmin(data.values),3)}, {round(np.nanmax(data.values),3)}], json: [{bounds_in[0]}, {bounds_in[1]}]'
-    return bounds_str
+    vals = np.asarray(data.values, dtype=float)
+    if np.isfinite(vals).any():
+        lo, hi = round(np.nanmin(vals), 3), round(np.nanmax(vals), 3)
+    else:
+        lo = hi = np.nan
+    json_b = f'[{bounds_in[0]}, {bounds_in[1]}]' if len(bounds_in) == 2 else 'none'
+    return f'bounds: data: [{lo}, {hi}], json: {json_b}'
+
+
+def plot_kind(dat_):
+    """How a variable is drawn, from its dimensions, or None when it is not drawn."""
+    if 'depth_FLUXNET' in dat_.dims and 'time' in dat_.dims:
+        return 'layers'
+    if 'depth_soilGrids' in dat_.dims:
+        return 'profile'
+    if 'time' in dat_.dims:
+        return 'series'
+    return None
 
 
 def plot_dianostic_figures(ds, site_info, exp_settings, site, resampled=None):
@@ -123,86 +139,66 @@ def plot_dianostic_figures(ds, site_info, exp_settings, site, resampled=None):
         for var_, var_info in data_set['variables'].items():
             if var_ in plotvars:
                 dat_ = ds[var_]
+                src_name = dat_.attrs.get('sourceDataProductName', data_key)
+                units = dat_.attrs.get('units', '')
+                kind = plot_kind(dat_)
+                if kind is None:
+                    # a value without time or depth, such as a static class
+                    logging.info(f'{var_} of {data_key} has dims {dat_.dims} and is '
+                                 'not plotted')
+                    continue
                 shut.log_and_print('plot',
                                    site,
-                                   dat_.sourceDataProductName,
+                                   src_name,
                                    var_,
-                                   dat_.units,
+                                   units,
                                    data_freq,
                                    exp_settings,
                                    tar_label='variable',
                                    src_label='units')
-
-                if ('depth_FLUXNET' in dat_.dims) & ('time' in dat_.dims):
-                    fig, ax = plt.subplots(1,
-                                           1,
-                                           figsize=fig_size,
-                                           gridspec_kw={
-                                               'wspace': 0.35,
-                                               'hspace': 0.5
-                                           })
+                if kind == 'layers':
+                    fig, ax = plt.subplots(1, 1, figsize=fig_size,
+                                           gridspec_kw={'wspace': 0.35, 'hspace': 0.5})
                     for layer_ in dat_.depth_FLUXNET.values:
-                        ax.plot(
-                            dat_.sel(
-                                depth_FLUXNET=layer_).time.values.reshape(-1),
-                            dat_.sel(depth_FLUXNET=layer_).values.reshape(-1),
-                            lw=0.6,
-                            label='Layer ' + str(layer_))
+                        ax.plot(dat_.sel(depth_FLUXNET=layer_).time.values.reshape(-1),
+                                dat_.sel(depth_FLUXNET=layer_).values.reshape(-1),
+                                lw=0.6, label='Layer ' + str(layer_))
                     plt.legend(loc='best', fontsize=5)
-                    x_l = ax.set_xlabel('time', size=8)
-                elif ('time' in dat_.dims) & (
-                        'depth_FLUXNET' not in dat_.dims) & ('depth_soilGrids'
-                                                             not in dat_.dims):
-                    fig, ax = plt.subplots(1,
-                                           1,
-                                           figsize=fig_size,
-                                           gridspec_kw={
-                                               'wspace': 0.35,
-                                               'hspace': 0.5
-                                           })
-                    if not var_.endswith("_gfld"):
-                        ax.plot(dat_.time.values.reshape(-1),
-                                dat_.values.reshape(-1),
-                                lw=0.6,
-                                ls=":")
-                    else:
-
-                        ax.plot(dat_.time.values.reshape(-1),
-                                dat_.values.reshape(-1),
-                                lw=0.6,
-                                ls=":",
-                                label=dat_.sourceDataProductName)
-                        dat_ori_ = ds[var_info['with_gaps']]
-
+                    ax.set_xlabel('time', size=8)
+                elif kind == 'series':
+                    fig, ax = plt.subplots(1, 1, figsize=fig_size,
+                                           gridspec_kw={'wspace': 0.35, 'hspace': 0.5})
+                    # a series gap filled in the cube is drawn over the one with gaps
+                    # it was made from; products gap filled before, such as those of
+                    # PyCLIFF, have no with_gaps and are drawn alone
+                    gappy = var_info.get('with_gaps')
+                    if gappy in ds:
+                        ax.plot(dat_.time.values.reshape(-1), dat_.values.reshape(-1),
+                                lw=0.6, ls=":", label=src_name)
+                        dat_ori_ = ds[gappy]
                         ax.plot(dat_ori_.time.values.reshape(-1),
-                                dat_ori_.values.reshape(-1),
-                                lw=0.6,
-                                ls="--",
-                                label=dat_ori_.sourceDataProductName)
+                                dat_ori_.values.reshape(-1), lw=0.6, ls="--",
+                                label=dat_ori_.attrs.get('sourceDataProductName', gappy))
                         plt.legend(loc='best', fontsize=5)
-
-                    x_l = ax.set_xlabel('time', size=8)
-                elif 'depth_soilGrids' in dat_.dims:
+                    else:
+                        ax.plot(dat_.time.values.reshape(-1), dat_.values.reshape(-1),
+                                lw=0.6, ls=":")
+                    ax.set_xlabel('time', size=8)
+                else:
                     if 'time' in dat_.dims:
-                        ## time axis is automatically generated in the monthly data that are created using resampling
+                        # the time axis of monthly data made by resampling
                         dat_ = dat_.mean(dim='time', keep_attrs=True)
-                    fig, ax = plt.subplots(1,
-                                           1,
-                                           figsize=(4, 4),
-                                           gridspec_kw={
-                                               'wspace': 0.35,
-                                               'hspace': 0.5
-                                           })
+                    fig, ax = plt.subplots(1, 1, figsize=(4, 4),
+                                           gridspec_kw={'wspace': 0.35, 'hspace': 0.5})
                     ax.scatter(dat_.depth_soilGrids.values, dat_.values, s=10)
-                    x_l = ax.set_xlabel('depth_soilGrids', size=8)
+                    ax.set_xlabel('depth_soilGrids', size=8)
                 ax.tick_params(labelsize=6)
                 ax.spines['top'].set_visible(False)
                 ax.spines['right'].set_visible(False)
-                y_l = ax.set_ylabel(data_freq + " " + var_ + '\n[' +
-                                    dat_.units + ']',
+                y_l = ax.set_ylabel(data_freq + " " + var_ + '\n[' + units + ']',
                                     size=8)
                 t_l = plt.title(
-                    f'{exp_settings["FLUXNET_version"]}:::{site_info["site_ID"]}:: {data_key} [exp-json]- src: {dat_.sourceDataProductName} \n{get_bounds_str(dat_,var_info["bounds"])}',
+                    f'{exp_settings["FLUXNET_version"]}:::{site_info["site_ID"]}:: {data_key} [exp-json]- src: {src_name} \n{get_bounds_str(dat_, var_info.get("bounds", []))}',
                     multialignment='center',
                     va='bottom',
                     size=8,
