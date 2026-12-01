@@ -26,8 +26,10 @@ Attributes that are equal for all sites stay single values. Attributes that diff
 such as SITE_ID, PFT and latitude in the global attributes or bounds of a variable,
 become lists in the order of the site dimension, with an empty string for sites
 that lack them. The latitude, longitude and PFT of the global attributes of each
-site file are also written as coordinates on the site dimension, and --registry adds
-the in_ network flags of the site registry the same way. Each variable is written
+site file are also written as coordinates on the site dimension, named with the
+suffix _site when a variable of the site files has the same name, such as the PFT
+of MODIS, and --registry adds the in_ network flags of the site registry the same
+way. Each variable is written
 in chunks of one site, compressed with blosc lz4, which keeps every chunk small also
 for hourly data of many sites. The metadata is consolidated at the end.
 """
@@ -135,14 +137,23 @@ def main():
     dss = [xr.open_dataset(f) for f in files.values()]
     print(f"{len(sites)} sites")
 
-    # Union of the time steps and of the other coordinates over all sites.
+    # Union of the time steps and of the other coordinates over all sites. The
+    # values of another coordinate keep the order of the site that first has them,
+    # so a site with more soil layers on depth_FLUXNET adds its deeper layers.
     times = np.unique(np.concatenate([ds["time"].values for ds in dss]))
     coords = {"site": sites, "Ti": times}
     names = []
     for ds in dss:
         for c in ds.coords:
-            if c not in ("time",) + SITE_DIMS and c not in coords:
-                coords[c] = ds[c].values
+            if c in ("time",) + SITE_DIMS:
+                continue
+            vals = ds[c].values
+            if c not in coords:
+                coords[c] = vals
+            else:
+                new = [v for v in vals if v not in set(coords[c].tolist())]
+                if new:
+                    coords[c] = np.concatenate([coords[c], np.asarray(new)])
         names += [v for v in ds.data_vars if v not in names]
 
     compressor = numcodecs.Blosc(cname="lz4", clevel=5,
@@ -154,9 +165,11 @@ def main():
                            "calendar": "standard", "dtype": "float64"}
     # Coordinates of every site, from the global attributes of its file and from the
     # network flags of the registry.
+    # A variable of the site files keeps its name, and the coordinate is renamed.
     for key in ("latitude", "longitude", "PFT"):
         vals = [ds.attrs.get(key, np.nan if key != "PFT" else "") for ds in dss]
-        base = base.assign_coords({key: ("site", np.asarray(vals))})
+        coord = f"{key}_site" if key in names else key
+        base = base.assign_coords({coord: ("site", np.asarray(vals))})
     if args.registry:
         import pandas as pd
         reg = pd.read_csv(args.registry).set_index("site")
