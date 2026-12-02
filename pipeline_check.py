@@ -269,6 +269,12 @@ def check_store(cat, products=None, hashes=False, n_errors=5):
                     row += f" {'failed':>7}"
                     print(f"    hash of {name} {freq} failed: {type(e).__name__}: {e}")
             print(f"{row}  {stamp(mtime(marker))}", flush=True)
+            failed = os.path.join(d, "FAILED")
+            if os.path.exists(failed):
+                # written by extract_product.py when the product failed as a whole
+                lines = open(failed).read().strip().splitlines()
+                print(f"    failed as a whole, extracted again by the next run: "
+                      f"{lines[-1] if lines else ''}")
             if not os.path.exists(marker):
                 no_marker.append(f"{name} {freq}")
             bad = man[man["status"].isin(["error", "stale"])]

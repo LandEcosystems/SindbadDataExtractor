@@ -43,6 +43,14 @@ the registry, and flags sites more than SOURCE_WARN_KM apart. A site whose extra
 fails keeps its earlier file, marked stale in the manifest. The manifest is merged
 under a lock when it is written, so runs of different sites may run at once.
 
+With SDX_KEEP_GOING set, as run_workflow.sh sets it, a product that fails as a whole,
+with an error outside the loop over its sites, writes the error to FAILED in its
+folder and the script ends without an error. Snakemake then writes EXTRACTED, its
+cubes are assembled without the product and the run goes on. run_workflow.sh removes
+the EXTRACTED of every product with a FAILED, so the next run extracts it again. A
+run that succeeds removes FAILED. Without SDX_KEEP_GOING such an error ends the
+script with an error, as before.
+
 The script was called stage_product.py before. The manifest column stage_hash and
 the file attributes stage_product, stage_hash and staged_utc keep that name, so the
 stores made before stay valid.
@@ -56,6 +64,7 @@ import logging
 import os
 import subprocess
 import sys
+import traceback
 from multiprocessing import Pool
 
 import numpy as np
@@ -67,6 +76,10 @@ import utils.setup_config as set_conf  # noqa: E402
 import utils.sites as sites_reg  # noqa: E402
 
 SOURCE_WARN_KM = 1.0
+# set by run_workflow.sh: a failed product writes FAILED instead of ending in an error
+KEEP_GOING_ENV = "SDX_KEEP_GOING"
+# FAILED of the product of this run, known once the catalog is read
+FAILED_PATH = []
 MANIFEST_COLUMNS = ["site", "status", "n_vars", "first", "last", "source_km",
                     "stage_hash", "staged_utc", "message", "setting", "decision"]
 
@@ -268,6 +281,10 @@ def main():
 
     path_map = dict(a.split("=", 1) for a in args.path_map)
     cat = pl.load_catalog(args.catalog, path_map)
+    failed = os.path.join(pl.product_dir(cat, args.product, args.freq), "FAILED")
+    FAILED_PATH.append(failed)
+    if os.path.exists(failed):
+        os.remove(failed)
     entry = pl.product(cat, args.product)
     if args.freq not in entry["freqs"]:
         sys.exit(f"{args.product} is extracted at {entry['freqs']}, not {args.freq}")
@@ -362,5 +379,34 @@ def main():
         print(f"    {r.site}: {r.status}, {r.message}")
 
 
+def run():
+    """
+    main, and with SDX_KEEP_GOING set, an error of the product written to its FAILED
+    instead of ending the script with an error. An error before the catalog is read
+    has no product folder and still ends the script.
+    """
+    if not os.environ.get(KEEP_GOING_ENV):
+        main()
+        return
+    try:
+        main()
+        return
+    except SystemExit as e:
+        if e.code in (None, 0) or not FAILED_PATH:
+            raise
+        error = str(e.code)
+    except Exception:
+        if not FAILED_PATH:
+            raise
+        error = traceback.format_exc()
+    print(error, file=sys.stderr)
+    os.makedirs(os.path.dirname(FAILED_PATH[0]), exist_ok=True)
+    with open(FAILED_PATH[0], "w") as f:
+        f.write(f"{datetime.datetime.now():%Y-%m-%d %H:%M:%S} {' '.join(sys.argv)}\n"
+                f"{error}\n")
+    print(f"failed as a whole, written {FAILED_PATH[0]}; the run goes on without it",
+          file=sys.stderr)
+
+
 if __name__ == '__main__':
-    main()
+    run()

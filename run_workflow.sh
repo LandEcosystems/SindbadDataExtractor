@@ -21,7 +21,8 @@
 # is the percent; the other arguments go to snakemake. Snakemake itself runs here
 # until the workflow ends, so start it in screen or tmux. The proxy module gives the
 # jobs internet access where the module exists. SNAKEMAKE overrides the snakemake of
-# the environment.
+# the environment. A product that fails as a whole does not stop its cubes: they are
+# assembled without it, and the next run extracts it again.
 set -e
 percent=75
 if [[ "${1:-}" =~ ^[0-9]+$ ]]; then
@@ -64,6 +65,27 @@ fi
 snakemake=${SNAKEMAKE:-/Net/Groups/BGI/work_3/sindbad/site_cubes/tools/env/bin/snakemake}
 cd "$(dirname "$0")"
 export SINDBAD_MAX_CPUS=$cpus
+
+# A product that fails as a whole writes FAILED beside its EXTRACTED and the run goes
+# on, see extract_product.py. Its EXTRACTED is removed here, so this run extracts it
+# again; a dry run only lists them.
+export SDX_KEEP_GOING=1
+store=$(awk '/^store:/ {print $2}' configuration/pipeline.yaml)
+dry=""
+for a in "$@"; do
+    case "$a" in -n|--dry-run|--dryrun) dry=1 ;; esac
+done
+for f in "$store"/*/*/FAILED; do
+    [ -e "$f" ] || continue
+    d=$(dirname "$f")
+    if [ -n "$dry" ]; then
+        echo "failed in the last run, extracted again by a real run: $d"
+    else
+        echo "failed in the last run, extracted again: $d"
+        rm -f "$d/EXTRACTED"
+    fi
+done
+
 # targets and options first: --resources takes several values and would swallow them
 if [ -n "${LOCAL:-}" ]; then
     echo "running here with $cpus cpus, $percent% of $from"

@@ -291,6 +291,13 @@ It then loads the proxy module and runs Snakemake with the SLURM profile in
 percent go to Snakemake. `LOCAL=1` runs the jobs on this machine instead; see
 "Running without SLURM" below.
 
+A failed job never stops the run. A site that fails is marked error in the manifest
+of its product, and the product goes on with the other sites. A product that fails
+as a whole writes its error to `FAILED` in its store folder. Its cubes are then
+assembled without it, and the next `./run_workflow.sh` extracts it again.
+`./pipeline_check.sh store` lists such products. A job that SLURM kills, for time
+or memory, still stops the cubes that need it.
+
 The [Snakefile](Snakefile) and the catalog,
 [configuration/pipeline.yaml](configuration/pipeline.yaml), define these jobs:
 
