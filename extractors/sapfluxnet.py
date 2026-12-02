@@ -124,12 +124,13 @@ def read_series(zf, name, utc):
     """
     A data or flags table indexed by the start of its steps in local standard time,
     without solar time. TIMESTAMP marks the end of a step and some sites store it a
-    few seconds off, so it is rounded to the step of the table first.
+    few seconds off, so it is rounded to the step of the table first. The solar time
+    column is solar_TIMESTAMP at most sites and TIMESTAMP_solar at 19 sites of 0.1.5.
     """
     df = read_csv(zf, name, keep_default_na=False, na_values=["NA", ""])
     t = pd.DatetimeIndex(pd.to_datetime(df.pop("TIMESTAMP"), utc=True)
                          .dt.tz_convert(None))
-    df = df.drop(columns=["solar_TIMESTAMP"], errors="ignore")
+    df = df.drop(columns=["solar_TIMESTAMP", "TIMESTAMP_solar"], errors="ignore")
     step = step_of(t)
     t = t.round(step) - step + pd.Timedelta(hours=float(utc))
     df.index = t
