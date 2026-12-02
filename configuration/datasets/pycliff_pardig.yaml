@@ -24,7 +24,7 @@ base_info:
   sourceVariableUnit: mm
   sourceDataProductName: PyCLIFF-PARDIG
   isWater: true
-  publication: 'PyCLIFF, https://github.com/LandEcosystems/PyCLIFF; CLIFF downscaling of PARDIG-LR to eddy covariance towers; PARDIG: Precipitation AI Reanalysis, Densely Inferred GPM, Google DeepMind, arXiv:2611.13941, data CC BY 4.0'
+  publication: 'PyCLIFF, https://github.com/dr-ko/PyCLIFF; CLIFF downscaling of PARDIG-LR to eddy covariance towers; PARDIG: Precipitation AI Reanalysis, Densely Inferred GPM, Google DeepMind, arXiv:2611.13941, data CC BY 4.0'
   data_path: ''
   description: 'Tower precipitation gap filled by CLIFF: PyCLIFF downscales PARDIG-LR to the tower, run per site while the source is staged'
 sel_variables: all

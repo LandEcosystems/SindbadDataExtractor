@@ -1,7 +1,7 @@
 # SINDBAD site cubes
 
 Site-level data for SINDBAD and other work at FLUXNET sites, made by
-[SindbadDataExtractor](https://github.com/LandEcosystems/SindbadDataExtractor) with its
+[SindbadDataExtractor](https://github.com/dr-ko/SindbadDataExtractor) with its
 Snakemake workflow. Contact: Sujan Koirala, skoirala@bgc-jena.mpg.de.
 
 ```

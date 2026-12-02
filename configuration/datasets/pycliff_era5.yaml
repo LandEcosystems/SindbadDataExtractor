@@ -19,7 +19,7 @@ base_info:
   bounds: []
   sourceVariableUnit: ''
   sourceDataProductName: PyCLIFF-ERA5
-  publication: PyCLIFF, https://github.com/LandEcosystems/PyCLIFF; CLIFF downscaling of ERA5 to eddy covariance towers
+  publication: PyCLIFF, https://github.com/dr-ko/PyCLIFF; CLIFF downscaling of ERA5 to eddy covariance towers
   data_path: ''
   description: 'Tower meteorology gap filled by CLIFF: PyCLIFF downscales the forcing db to the tower, run per site while the source is staged'
 sel_variables: all

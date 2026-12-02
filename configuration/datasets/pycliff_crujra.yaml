@@ -22,7 +22,7 @@ base_info:
   bounds: []
   sourceVariableUnit: ''
   sourceDataProductName: PyCLIFF-CRUJRA
-  publication: PyCLIFF, https://github.com/LandEcosystems/PyCLIFF; CLIFF downscaling of CRUJRA v4.10 with the TRENDY radiation to eddy covariance towers
+  publication: PyCLIFF, https://github.com/dr-ko/PyCLIFF; CLIFF downscaling of CRUJRA v4.10 with the TRENDY radiation to eddy covariance towers
   data_path: ''
   description: 'Tower meteorology gap filled by CLIFF: PyCLIFF downscales the forcing db to the tower, run per site while the source is staged'
 sel_variables: all
