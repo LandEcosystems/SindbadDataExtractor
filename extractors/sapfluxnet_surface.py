@@ -22,6 +22,8 @@ import extractors.sapfluxnet as sapfluxnet
 LAYER_SEP = "@"
 # the zip of the release, as for the other SAPFLUXNET products, part of the hash
 source_files = sapfluxnet.source_files
+# the state of that zip for prefetch.py --check, which cannot read it as a table
+report = sapfluxnet.report
 
 
 def extract(dataset, site_info, config):
